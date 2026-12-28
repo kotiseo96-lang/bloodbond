@@ -1,4 +1,4 @@
-import DOMPurify from "isomorphic-dompurify"
+import { sanitizeHtml } from "@/lib/sanitize-html"
 import { toRichText } from "@/lib/rich-text"
 import { cn } from "@/lib/utils"
 
@@ -7,7 +7,7 @@ export default function RichContent({ content, className }: { content: string; c
   return (
     <div
       className={cn("prose prose-neutral max-w-none break-words", className)}
-      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(toRichText(content)) }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(toRichText(content)) }}
     />
   )
 }

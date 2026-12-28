@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import DOMPurify from "isomorphic-dompurify"
+import { sanitizeHtml } from "@/lib/sanitize-html"
 import { getCmsMetadata, getCmsPage } from "@/lib/cms-page"
 import { getPageContent } from "@/lib/get-page-content"
 import CmsSchema from "@/src/components/site/CmsSchema"
@@ -40,7 +40,7 @@ export default async function ContactPage() {
         {result?.page.content ? (
           <div
             className="prose prose-neutral mt-6 max-w-none"
-            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(result.page.content) }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(result.page.content) }}
           />
         ) : (
           <p className="mt-4 text-gray-600">

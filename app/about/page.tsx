@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import DOMPurify from "isomorphic-dompurify"
+import { sanitizeHtml } from "@/lib/sanitize-html"
 import { getCmsMetadata, getCmsPage } from "@/lib/cms-page"
 import { getPageContent } from "@/lib/get-page-content"
 import CmsSchema from "@/src/components/site/CmsSchema"
@@ -37,7 +37,7 @@ export default async function AboutPage() {
           {result && (
             <div
               className="prose prose-neutral mt-6 max-w-3xl break-words"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(result.page.content) }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(result.page.content) }}
             />
           )}
         </article>
