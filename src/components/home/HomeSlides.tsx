@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getSlides, type HomeContent } from "./slides"
 import Header from "@/src/components/site/Header"
+import SlideDots from "@/src/components/home/SlideDots"
 
 const MENU_LINKS = [
   { href: "/search", label: "Find blood" },
@@ -199,6 +200,7 @@ export default function HomeSlides({ content }: { content: HomeContent }) {
           </section>
         ))}
       </main>
+      <SlideDots names={slides.map((slide) => slide.name)} active={active} onSelect={goTo} />
     </div>
   )
 }
