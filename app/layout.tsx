@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     // twitter: { card: "summary_large_image", title, description },
     robots: { index: true, follow: true },
     icons: {
-      icon: '/Blood-Bond-Favicon.png'
+      icon: '/icon.png'
     }
   }
 
