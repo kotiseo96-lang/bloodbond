@@ -47,7 +47,7 @@ export default function Header() {
             <Button variant="ghost">Login</Button>
           </Link>
           <Link href="/donors">
-            <Button variant="outline">Donors</Button>
+            <Button variant="ghost">Donors</Button>
           </Link>
           <Link href="/search">
             <Button>Guest Order</Button>

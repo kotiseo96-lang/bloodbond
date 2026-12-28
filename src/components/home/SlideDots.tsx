@@ -28,8 +28,8 @@ export default function SlideDots({ names, active, onSelect }: Props) {
         >
           <span
             className={cn(
-              "block w-2 rounded-full transition-[height] duration-300",
-              index === active ? "h-6" : "h-2",
+              "block w-4 rounded-full transition-[height] duration-300",
+              index === active ? "h-8" : "h-4",
               dark
                 ? cn("shadow-[0_0_0_1px_rgba(34,4,10,0.45)]", index === active ? "bg-white" : "bg-[#c79a9e]")
                 : index === active
