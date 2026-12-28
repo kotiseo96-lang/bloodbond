@@ -15,12 +15,12 @@ export default function Header() {
 
   return (
     <nav className="bg-white backdrop-blur-lg border-b border-border py-4">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+      <div className="container mx-auto px-4 h-10 flex items-center justify-between">
         {/* LOGO */}
         <Link href="/" onClick={handleLinkClick}>
           <img
             src="/Blood-Bond-Logo.png"
-            width="250"
+            width="200"
             alt="Blood Bond"
             className="max-w-[180px] md:max-w-[250px]"
           />

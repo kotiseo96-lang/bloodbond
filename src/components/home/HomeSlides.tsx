@@ -6,6 +6,7 @@ import Link from "next/link"
 import { Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { getSlides, type HomeContent } from "./slides"
+import Header from "@/src/components/site/Header"
 
 const MENU_LINKS = [
   { href: "/search", label: "Find blood" },
@@ -119,7 +120,8 @@ export default function HomeSlides({ content }: { content: HomeContent }) {
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <header className="relative z-30 grid h-[72px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[#ebe5e5] bg-white px-[clamp(20px,4vw,56px)]">
+      <Header />
+      {/* <header className="relative z-30 grid h-[72px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[#ebe5e5] bg-white px-[clamp(20px,4vw,56px)]">
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
@@ -153,7 +155,7 @@ export default function HomeSlides({ content }: { content: HomeContent }) {
         >
           Find blood
         </Link>
-      </header>
+      </header> */}
 
       <nav
         id="home-menu"
