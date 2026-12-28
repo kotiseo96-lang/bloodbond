@@ -5,14 +5,6 @@ import type { BloodGroup } from "@/types/database"
  * Replace each value with real data, then delete this file.
  */
 
-// Not counted from real records.
-export const PLACEHOLDER_STATS = [
-  { value: "100+", label: "Blood Banks" },
-  { value: "500+", label: "Hospitals" },
-  { value: "10K+", label: "Lives Saved" },
-  { value: "24/7", label: "Support" },
-]
-
 // Not real stock. People may rely on this when they need blood, so the page
 // shows a "Sample data" label. Keep the label until this reads from blood_stock.
 export const BLOOD_GROUPS_ARE_SAMPLE_DATA = true

@@ -6,6 +6,7 @@ import { useNavigate } from "@/lib/next-router-compat";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Droplet, Loader2 } from "lucide-react";
 import { registerAccount } from "@/lib/register-account";
@@ -142,8 +143,7 @@ const DonorSignup: React.FC = () => {
                     }
                   />
 
-                  <Input
-                    type="password"
+                  <PasswordInput
                     placeholder="Password"
                     value={form.password}
                     onChange={(e) =>

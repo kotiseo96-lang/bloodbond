@@ -1,4 +1,8 @@
 import HomeSlides from "@/src/components/home/HomeSlides"
+import { getPageContent } from "@/lib/get-page-content"
+
+// Read the text on every visit, so admin edits show straight away
+export const dynamic = "force-dynamic"
 
 export const metadata = {
   title: { absolute: "Blood Bond — Connect Hospitals, Blood Banks & Donors" },
@@ -13,6 +17,6 @@ export const metadata = {
   ],
 }
 
-export default function Page() {
-  return <HomeSlides />
+export default async function Page() {
+  return <HomeSlides content={await getPageContent("home")} />
 }

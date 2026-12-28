@@ -2,9 +2,9 @@ import { cache } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import DOMPurify from "isomorphic-dompurify"
 import { supabase } from "@/integrations/supabase/client"
 import Header from "@/src/components/site/Header"
+import RichContent from "@/src/components/site/RichContent"
 import Footer from "@/src/components/site/Footer"
 import { formatPostDate, isValidSlug } from "@/lib/blog"
 
@@ -62,8 +62,6 @@ export default async function BlogPostPage({ params }: Props) {
     notFound()
   }
 
-  const safeContent = DOMPurify.sanitize(post.content)
-
   return (
     <>
       <Header />
@@ -78,10 +76,7 @@ export default async function BlogPostPage({ params }: Props) {
           <img src={post.cover_image_url} alt="" className="mt-6 w-full rounded-lg" />
         )}
 
-        <div
-          className="prose prose-neutral mt-6 max-w-none break-words [&_img]:my-6 [&_img]:rounded-lg"
-          dangerouslySetInnerHTML={{ __html: safeContent }}
-        />
+        <RichContent content={post.content} className="mt-6" />
       </article>
       <Footer />
     </>

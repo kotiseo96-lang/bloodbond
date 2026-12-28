@@ -122,6 +122,21 @@
     color: #b91c1c; /* red-700 */
   }
   
+  /* Images */
+  .prose img {
+    max-width: 100%;
+    height: auto;
+    margin-top: 1.5em;
+    margin-bottom: 1.5em;
+    border-radius: 0.5rem;
+  }
+
+  /* The image selected in the editor */
+  .prose img.ProseMirror-selectednode {
+    outline: 3px solid #dc2626;
+    outline-offset: 2px;
+  }
+  
   /* Selection color, subtle brand touch */
   .prose ::selection {
     background-color: #fecaca; /* red-200 */

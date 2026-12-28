@@ -59,6 +59,261 @@ export type Database = {
         }
         Relationships: []
       }
+      camp_volunteers: {
+        Row: {
+          camp_id: string
+          created_at: string
+          email: string
+          experience: string
+          id: string
+          name: string
+          phone: string
+          profession: string
+          status: string
+        }
+        Insert: {
+          camp_id: string
+          created_at?: string
+          email: string
+          experience?: string
+          id?: string
+          name: string
+          phone: string
+          profession: string
+          status?: string
+        }
+        Update: {
+          camp_id?: string
+          created_at?: string
+          email?: string
+          experience?: string
+          id?: string
+          name?: string
+          phone?: string
+          profession?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      cms_pages: {
+        Row: {
+          content: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          slug: string
+          status: string | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          slug: string
+          status?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          slug?: string
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      donation_camps: {
+        Row: {
+          city: string
+          created_at: string
+          description: string
+          ends_at: string
+          id: string
+          starts_at: string
+          status: string
+          title: string
+          updated_at: string
+          venue: string
+          volunteers_required: number
+          volunteers_selected: number
+        }
+        Insert: {
+          city: string
+          created_at?: string
+          description?: string
+          ends_at: string
+          id?: string
+          starts_at: string
+          status?: string
+          title: string
+          updated_at?: string
+          venue: string
+          volunteers_required: number
+          volunteers_selected?: number
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          description?: string
+          ends_at?: string
+          id?: string
+          starts_at?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          venue?: string
+          volunteers_required?: number
+          volunteers_selected?: number
+        }
+        Relationships: []
+      }
+      job_applications: {
+        Row: {
+          created_at: string
+          email: string
+          experience: string
+          id: string
+          name: string
+          phone: string
+          resume_url: string | null
+          status: string
+          vacancy_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          experience?: string
+          id?: string
+          name: string
+          phone: string
+          resume_url?: string | null
+          status?: string
+          vacancy_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          experience?: string
+          id?: string
+          name?: string
+          phone?: string
+          resume_url?: string | null
+          status?: string
+          vacancy_id?: string
+        }
+        Relationships: []
+      }
+      job_vacancies: {
+        Row: {
+          closes_on: string | null
+          created_at: string
+          description: string
+          employment_type: string
+          experience: string
+          id: string
+          location: string
+          openings: number
+          salary: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          closes_on?: string | null
+          created_at?: string
+          description: string
+          employment_type: string
+          experience?: string
+          id?: string
+          location: string
+          openings?: number
+          salary?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          closes_on?: string | null
+          created_at?: string
+          description?: string
+          employment_type?: string
+          experience?: string
+          id?: string
+          location?: string
+          openings?: number
+          salary?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      page_sections: {
+        Row: {
+          content: Json
+          page: string
+          section: string
+          updated_at: string
+        }
+        Insert: {
+          content: Json
+          page: string
+          section: string
+          updated_at?: string
+        }
+        Update: {
+          content?: Json
+          page?: string
+          section?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      seo_metadata: {
+        Row: {
+          canonical_url: string | null
+          created_at: string | null
+          id: string
+          meta_description: string | null
+          meta_keywords: string[] | null
+          meta_title: string | null
+          og_image: string | null
+          page_id: string | null
+          page_type: string
+          schema_json: Json | null
+        }
+        Insert: {
+          canonical_url?: string | null
+          created_at?: string | null
+          id?: string
+          meta_description?: string | null
+          meta_keywords?: string[] | null
+          meta_title?: string | null
+          og_image?: string | null
+          page_id?: string | null
+          page_type: string
+          schema_json?: Json | null
+        }
+        Update: {
+          canonical_url?: string | null
+          created_at?: string | null
+          id?: string
+          meta_description?: string | null
+          meta_keywords?: string[] | null
+          meta_title?: string | null
+          og_image?: string | null
+          page_id?: string | null
+          page_type?: string
+          schema_json?: Json | null
+        }
+        Relationships: []
+      }
       blood_banks: {
         Row: {
           address: string
@@ -603,6 +858,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_to_camp: {
+        Args: {
+          p_camp_id: string
+          p_email: string
+          p_experience: string
+          p_name: string
+          p_phone: string
+          p_profession: string
+        }
+        Returns: undefined
+      }
+      apply_to_vacancy: {
+        Args: {
+          p_email: string
+          p_experience: string
+          p_name: string
+          p_phone: string
+          p_resume_url: string
+          p_vacancy_id: string
+        }
+        Returns: undefined
+      }
       get_user_blood_bank_id: { Args: { _user_id: string }; Returns: string }
       get_user_hospital_id: { Args: { _user_id: string }; Returns: string }
       get_user_role: {

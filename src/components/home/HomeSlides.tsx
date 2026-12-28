@@ -5,13 +5,15 @@ import Image from "next/image"
 import Link from "next/link"
 import { Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { SLIDES } from "./slides"
+import { getSlides, type HomeContent } from "./slides"
 
 const MENU_LINKS = [
   { href: "/search", label: "Find blood" },
   { href: "/signup/donor", label: "Become a donor" },
   { href: "/donors", label: "Find a donor" },
   { href: "/about", label: "About" },
+  { href: "/camps", label: "Donation camps" },
+  { href: "/careers", label: "Careers" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
   { href: "/auth", label: "Log in" },
@@ -31,7 +33,8 @@ function isAtEdge(target: EventTarget, direction: 1 | -1) {
     : slide.scrollTop <= 1
 }
 
-export default function HomeSlides() {
+export default function HomeSlides({ content }: { content: HomeContent }) {
+  const slides = getSlides(content)
   const [active, setActive] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const lockedUntil = useRef(0)
@@ -40,12 +43,12 @@ export default function HomeSlides() {
 
   const goTo = useCallback(
     (index: number) => {
-      const next = Math.max(0, Math.min(SLIDES.length - 1, index))
+      const next = Math.max(0, Math.min(slides.length - 1, index))
       if (next === active) return
       lockedUntil.current = Date.now() + LOCK_MS
       setActive(next)
     },
-    [active],
+    [active, slides.length],
   )
 
   useEffect(() => {
@@ -61,7 +64,7 @@ export default function HomeSlides() {
         ArrowUp: active - 1,
         PageUp: active - 1,
         Home: 0,
-        End: SLIDES.length - 1,
+        End: slides.length - 1,
       }
       const next = targets[event.key]
       if (next === undefined) return
@@ -70,7 +73,7 @@ export default function HomeSlides() {
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [active, goTo, menuOpen])
+  }, [active, goTo, menuOpen, slides.length])
 
   const onWheel = (event: WheelEvent) => {
     if (menuOpen || event.ctrlKey || Math.abs(event.deltaY) < 4) return
@@ -173,7 +176,7 @@ export default function HomeSlides() {
       </nav>
 
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        {SLIDES.map(({ name, Content }, index) => (
+        {slides.map(({ name, Content }, index) => (
           <section
             key={name}
             data-slide={index}
@@ -190,7 +193,7 @@ export default function HomeSlides() {
               index > active && "invisible translate-y-full",
             )}
           >
-            <Content />
+            <Content content={content} />
           </section>
         ))}
       </main>

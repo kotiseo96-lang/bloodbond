@@ -20,7 +20,7 @@ import {
   ImageIcon,
   Loader2,
 } from "lucide-react";
-import { uploadToCloudinary } from "@/utils/cloudinary";
+import { CONTENT_IMAGE_TYPES, checkContentImage, uploadContentImage } from "@/lib/upload-content-image";
 
 interface Props {
   value: string;
@@ -54,8 +54,9 @@ export default function RichTextEditor({
   const [blockType, setBlockType] = useState<"0" | "1" | "2" | "3">("0");
   const [, forceUpdate] = useState({});
 
-  // Which address box is open under the toolbar, if any
-  const [insertMode, setInsertMode] = useState<"link" | "image" | null>(null);
+  // Which box is open under the toolbar, if any. "alt" changes the description of the selected image.
+  const [insertMode, setInsertMode] = useState<"link" | "image" | "alt" | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [altText, setAltText] = useState("");
   const [insertError, setInsertError] = useState("");
@@ -95,21 +96,26 @@ export default function RichTextEditor({
     if (!editor) return;
 
     const updateToolbar = () => forceUpdate({});
+    // The alt text box belongs to the image it was opened for
+    const closeAltText = () => setInsertMode((mode) => (mode === "alt" ? null : mode));
 
     editor.on("selectionUpdate", updateToolbar);
+    editor.on("selectionUpdate", closeAltText);
     editor.on("transaction", updateToolbar);
 
     return () => {
       editor.off("selectionUpdate", updateToolbar);
+      editor.off("selectionUpdate", closeAltText);
       editor.off("transaction", updateToolbar);
     };
   }, [editor]);
 
   if (!editor) return null;
 
-  const toggleInsert = (mode: "link" | "image") => {
+  const toggleInsert = (mode: "link" | "image" | "alt") => {
     setUrl(mode === "link" ? editor.getAttributes("link").href || "" : "");
-    setAltText("");
+    setAltText(mode === "alt" ? editor.getAttributes("image").alt || "" : "");
+    setFile(null);
     setInsertError("");
     setInsertMode(insertMode === mode ? null : mode);
   };
@@ -134,27 +140,64 @@ export default function RichTextEditor({
     setInsertMode(null);
   };
 
-  const insertImage = (src: string) => {
-    if (!/^https:\/\/\S+$/.test(src)) {
-      setInsertError("The image link must start with https://");
+  // A new image goes in only once it has a description. Uploading waits until then too, so changing
+  // your mind leaves no unused file behind.
+  const insertImage = async () => {
+    const alt = altText.trim();
+    const link = url.trim();
+    if (!file && !/^https:\/\/\S+$/.test(link)) {
+      setInsertError("Choose an image, or paste an image link that starts with https://");
       return;
     }
-    editor.chain().focus().setImage({ src, alt: altText.trim() }).run();
-    setInsertMode(null);
-  };
+    const problem = file ? checkContentImage(file) : "";
+    if (problem) {
+      setInsertError(problem);
+      return;
+    }
+    if (!alt) {
+      setInsertError("Please describe the image.");
+      return;
+    }
 
-  const uploadImage = async (file: File | undefined) => {
-    if (!file) return;
     setInsertError("");
     setUploading(true);
     try {
-      insertImage(await uploadToCloudinary(file));
+      const src = file ? await uploadContentImage(file) : link;
+      editor.chain().insertContentAt(editor.state.selection.to, { type: "image", attrs: { src, alt } }).run();
+      // An image at the very end stays selected, and typing would replace it
+      if (editor.isActive("image")) {
+        editor.commands.insertContentAt(editor.state.selection.to, { type: "paragraph" });
+      }
+      editor.commands.focus();
+      setInsertMode(null);
     } catch (error) {
       console.error("Image upload error:", error);
-      setInsertError("The image could not be uploaded. You can paste an image link instead.");
+      setInsertError("The image could not be uploaded. Please try again, or paste an image link instead.");
     } finally {
       setUploading(false);
     }
+  };
+
+  const saveAltText = () => {
+    if (!altText.trim()) {
+      setInsertError("Please describe the image.");
+      return;
+    }
+    editor.chain().focus().updateAttributes("image", { alt: altText.trim() }).run();
+    setInsertMode(null);
+  };
+
+  const submitInsert = () => {
+    if (uploading) return;
+    if (insertMode === "link") insertLink();
+    else if (insertMode === "alt") saveAltText();
+    else insertImage();
+  };
+
+  const submitOnEnter = (e: React.KeyboardEvent) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    submitInsert();
   };
 
   return (
@@ -260,6 +303,7 @@ export default function RichTextEditor({
         <button
           type="button"
           title="Add link"
+          disabled={uploading}
           onClick={() => toggleInsert("link")}
           className={`p-2 rounded hover:bg-muted ${editor.isActive("link") ? "bg-muted" : ""}`}
         >
@@ -278,58 +322,71 @@ export default function RichTextEditor({
         <button
           type="button"
           title="Add image"
+          disabled={uploading}
           onClick={() => toggleInsert("image")}
           className="p-2 rounded hover:bg-muted"
         >
           <ImageIcon size={18} />
         </button>
+        {editor.isActive("image") && (
+          <button
+            type="button"
+            title="Change alt text"
+            onClick={() => toggleInsert("alt")}
+            className="px-2 py-1 text-sm rounded hover:bg-muted"
+          >
+            Alt text
+          </button>
+        )}
       </div>
 
       {insertMode && (
         <div className="flex flex-wrap items-center gap-2 border-b p-2 text-sm">
-          <input
-            autoFocus
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              if (insertMode === "link") insertLink();
-              else insertImage(url.trim());
-            }}
-            aria-label={insertMode === "link" ? "Link address" : "Image link"}
-            placeholder={insertMode === "link" ? "https://example.com" : "https://example.com/image.jpg"}
-            className="min-w-[200px] flex-1 rounded border bg-background px-2 py-1"
-          />
           {insertMode === "image" && (
             <input
+              type="file"
+              accept={CONTENT_IMAGE_TYPES}
+              aria-label="Upload image"
+              disabled={uploading}
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setInsertError("");
+              }}
+            />
+          )}
+          {insertMode !== "alt" && !file && (
+            <input
+              autoFocus={insertMode === "link"}
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={submitOnEnter}
+              disabled={uploading}
+              aria-label={insertMode === "link" ? "Link address" : "Image link"}
+              placeholder={insertMode === "link" ? "https://example.com" : "or paste an image link"}
+              className="min-w-[200px] flex-1 rounded border bg-background px-2 py-1"
+            />
+          )}
+          {insertMode !== "link" && (
+            <input
+              autoFocus={insertMode === "alt"}
               value={altText}
               onChange={(e) => setAltText(e.target.value)}
-              aria-label="Image description"
-              placeholder="Describe the image"
-              className="min-w-[160px] flex-1 rounded border bg-background px-2 py-1"
+              onKeyDown={submitOnEnter}
+              disabled={uploading}
+              maxLength={250}
+              aria-label="Image description (alt text)"
+              placeholder="Describe the image (alt text)"
+              className="min-w-[200px] flex-1 rounded border bg-background px-2 py-1"
             />
           )}
           <button
             type="button"
             disabled={uploading}
-            onClick={() => (insertMode === "link" ? insertLink() : insertImage(url.trim()))}
+            onClick={submitInsert}
             className="rounded bg-primary px-3 py-1 text-primary-foreground disabled:opacity-50"
           >
-            {insertMode === "link" ? "Add link" : "Add image"}
+            {insertMode === "link" ? "Add link" : insertMode === "alt" ? "Save alt text" : "Add image"}
           </button>
-          {insertMode === "image" && (
-            <input
-              type="file"
-              accept="image/*"
-              aria-label="Upload image"
-              disabled={uploading}
-              onChange={(e) => {
-                uploadImage(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          )}
           {uploading && <Loader2 size={18} className="animate-spin" />}
           {insertError && <p className="w-full text-destructive">{insertError}</p>}
         </div>

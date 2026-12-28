@@ -27,9 +27,15 @@ export default function Header() {
         </Link>
 
         {/* DESKTOP ACTIONS */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-1 xl:gap-3">
         <Link href="/about">
             <Button variant="ghost">About</Button>
+          </Link>
+          <Link href="/camps">
+            <Button variant="ghost">Camps</Button>
+          </Link>
+          <Link href="/careers">
+            <Button variant="ghost">Careers</Button>
           </Link>
           <Link href="/blog">
             <Button variant="ghost">Blog</Button>
@@ -49,7 +55,7 @@ export default function Header() {
         </div>
 
         {/* MOBILE HAMBURGER BUTTON (Sheet) */}
-        <div className="md:hidden">
+        <div className="lg:hidden">
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
@@ -63,9 +69,29 @@ export default function Header() {
                     Login
                   </Button>
                 </Link>
+                <Link href="/about" onClick={handleLinkClick}>
+                  <Button variant="ghost" className="w-full justify-start">
+                    About
+                  </Button>
+                </Link>
+                <Link href="/camps" onClick={handleLinkClick}>
+                  <Button variant="ghost" className="w-full justify-start">
+                    Camps
+                  </Button>
+                </Link>
+                <Link href="/careers" onClick={handleLinkClick}>
+                  <Button variant="ghost" className="w-full justify-start">
+                    Careers
+                  </Button>
+                </Link>
                 <Link href="/blog" onClick={handleLinkClick}>
                   <Button variant="ghost" className="w-full justify-start">
                     Blog
+                  </Button>
+                </Link>
+                <Link href="/contact" onClick={handleLinkClick}>
+                  <Button variant="ghost" className="w-full justify-start">
+                    Contact
                   </Button>
                 </Link>
                 <Link href="/donors" onClick={handleLinkClick}>

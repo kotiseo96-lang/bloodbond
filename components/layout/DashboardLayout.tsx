@@ -22,6 +22,9 @@ import {
   Gift,
   History,
   FileText,
+  Briefcase,
+  CalendarHeart,
+  PanelsTopLeft,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -44,6 +47,9 @@ const navItems: NavItem[] = [
   { label: "Inquiries", icon: MessageCircle, path: "/admin/inquiries", roles: ["admin"] },
   { label: "Locations", icon: MapPin, path: "/admin/locations", roles: ["admin"] },
   { label: "Blog", icon: FileText, path: "/admin/blog", roles: ["admin"] },
+  { label: "Vacancies", icon: Briefcase, path: "/admin/vacancies", roles: ["admin"] },
+  { label: "Donation Camps", icon: CalendarHeart, path: "/admin/camps", roles: ["admin"] },
+  { label: "Website Pages", icon: PanelsTopLeft, path: "/admin/pages", roles: ["admin"] },
   { label: "Settings", icon: Settings, path: "/admin/settings", roles: ["admin", "blood_bank", "hospital"] },
   { label: "Donations", icon: Droplet, path: "/admin/user-donations", roles: ["admin"] },
   { label: "Reward Requests", icon: Droplet, path: "/admin/reward-requests", roles: ["admin"] },

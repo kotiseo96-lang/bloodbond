@@ -6,6 +6,7 @@ import { useNavigate, Link } from "@/lib/next-router-compat"
 import { useAuth } from "@/src/contexts/AuthContext"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Building2, Droplet, Loader2, MapPin } from "lucide-react"
@@ -145,7 +146,7 @@ export default function Page() {
                 <Input value={email} onChange={(e) => setEmail(e.target.value)} />
   
                 <Label>Password</Label>
-                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} />
   
                 <Label>Phone</Label>
                 <Input value={phone} onChange={(e) => setPhone(e.target.value)} />

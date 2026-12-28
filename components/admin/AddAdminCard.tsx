@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { Loader2 } from "lucide-react"
@@ -90,9 +91,8 @@ const AddAdminCard: React.FC<{ onAdded: () => void }> = ({ onAdded }) => {
         </div>
         <div className="space-y-2">
           <Label htmlFor="admin-password">Password</Label>
-          <Input
+          <PasswordInput
             id="admin-password"
-            type="password"
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

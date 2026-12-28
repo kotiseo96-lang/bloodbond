@@ -1,102 +1,71 @@
 import type { Metadata } from "next"
 import DOMPurify from "isomorphic-dompurify"
-import { supabase } from "@/integrations/supabase/client"
+import { getCmsMetadata, getCmsPage } from "@/lib/cms-page"
+import { getPageContent } from "@/lib/get-page-content"
+import CmsSchema from "@/src/components/site/CmsSchema"
 import Header from "@/src/components/site/Header"
 import Footer from "@/src/components/site/Footer"
 import ContactForm from "@/src/components/site/ContactForm"
 
+// Read the page on every visit, so admin edits show straight away
+export const dynamic = "force-dynamic"
+
 const SLUG = "contact"
 
-async function getPage() {
-  const { data: page } = await supabase
-    .from("cms_pages")
-    .select("*")
-    .eq("slug", SLUG)
-    .eq("status", "published")
-    .maybeSingle()
-
-  if (!page) {
-    return null
-  }
-
-  const { data: seo } = await supabase
-    .from("seo_metadata")
-    .select("*")
-    .eq("page_id", page.id)
-    .maybeSingle()
-
-  return { page, seo }
-}
-
 export async function generateMetadata(): Promise<Metadata> {
-  const result = await getPage()
-
-  if (!result) {
-    return {
-      title: "Contact Us | BloodBond",
-      description: "Get in touch with the BloodBond team.",
-    }
-  }
-
-  const { page, seo } = result
-
-  const title = seo?.meta_title || page.title
-  const description = seo?.meta_description || undefined
-  const keywords = seo?.meta_keywords?.length ? seo.meta_keywords : undefined
-
-  return {
-    title,
-    description,
-    keywords,
-    alternates: seo?.canonical_url
-      ? { canonical: seo.canonical_url }
-      : undefined,
-    openGraph: {
-      title,
-      description,
-      images: seo?.og_image ? [seo.og_image] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: seo?.og_image ? [seo.og_image] : undefined,
-    },
-  }
+  const result = await getCmsPage(SLUG)
+  return result
+    ? getCmsMetadata(result)
+    : { title: "Contact Us | BloodBond", description: "Get in touch with the BloodBond team." }
 }
 
 export default async function ContactPage() {
-  const result = await getPage()
-  const page = result?.page
-  const seo = result?.seo
+  const [result, { details }] = await Promise.all([getCmsPage(SLUG), getPageContent("contact")])
 
-  const safeContent = page?.content ? DOMPurify.sanitize(page.content) : null
+  const rows = [
+    { label: "Phone", value: details.phone, href: `tel:${details.phone.replace(/[^\d+]/g, "")}` },
+    { label: "Email", value: details.email, href: `mailto:${details.email}` },
+    { label: "Address", value: details.address },
+    { label: "Office hours", value: details.hours },
+  ].filter((row) => row.value)
 
   return (
     <>
       <Header />
-      {seo?.schema_json ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(seo.schema_json),
-          }}
-        />
-      ) : null}
+      <CmsSchema json={result?.seo?.schema_json} />
 
       <article className="mx-auto max-w-3xl px-6 py-12">
-        <h1 className="text-3xl font-bold">{page?.title || "Contact Us"}</h1>
+        <h1 className="text-3xl font-bold">{result?.page.title || "Contact Us"}</h1>
 
-        {safeContent ? (
+        {result?.page.content ? (
           <div
             className="prose prose-neutral mt-6 max-w-none"
-            dangerouslySetInnerHTML={{ __html: safeContent }}
+            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(result.page.content) }}
           />
         ) : (
           <p className="mt-4 text-gray-600">
             Have a question, feedback, or need help? Send us a message and we&apos;ll
             get back to you as soon as we can.
           </p>
+        )}
+
+        {rows.length > 0 && (
+          <dl className="mt-8 grid gap-5 rounded-lg border bg-card p-6 sm:grid-cols-2">
+            {rows.map((row) => (
+              <div key={row.label}>
+                <dt className="text-sm text-muted-foreground">{row.label}</dt>
+                <dd className="mt-1 whitespace-pre-line break-words font-medium">
+                  {row.href ? (
+                    <a href={row.href} className="hover:underline">
+                      {row.value}
+                    </a>
+                  ) : (
+                    row.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
         )}
 
         <div className="mt-10">

@@ -7,8 +7,11 @@ import BloodDrop from "./BloodDrop"
 import {
   BLOOD_GROUPS_ARE_SAMPLE_DATA,
   PLACEHOLDER_BLOOD_GROUPS,
-  PLACEHOLDER_STATS,
 } from "./placeholder-data"
+import type { PageContent } from "@/lib/page-content"
+
+export type HomeContent = PageContent<"home">
+type SlideProps = { content: HomeContent }
 
 const HEADING =
   "font-heading font-semibold text-balance tracking-[-0.025em] leading-[1.06] text-[clamp(30px,min(4.4vw,7.4vh),64px)]"
@@ -55,16 +58,17 @@ function TextLink({ href, label, children }: { href: string; label?: string; chi
   )
 }
 
-function Welcome() {
+function Welcome({ content }: SlideProps) {
+  const { welcome } = content
   return (
     <Panel className="bg-[#22040a] text-white">
       <div className="grid items-center gap-6 md:grid-cols-2 md:gap-[clamp(32px,6vw,96px)]">
         <div className="flex flex-col gap-[clamp(18px,3vh,28px)]">
           <h1 className="text-balance font-heading text-[clamp(42px,min(5.7vw,12vh),96px)] font-semibold leading-[0.98] tracking-[-0.035em]">
-            Blood, when it is needed most
+            {welcome.heading}
           </h1>
           <p className="max-w-[44ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed text-[#e9d5d6]">
-            Blood Bond connects hospitals, blood banks and donors across India.
+            {welcome.text}
           </p>
           <div className="flex flex-wrap gap-3">
             <PillLink href="/search" className="border-white bg-white text-[#8f0d17]">
@@ -83,13 +87,14 @@ function Welcome() {
   )
 }
 
-function Numbers() {
+function Numbers({ content }: SlideProps) {
+  const { numbers } = content
   return (
     <Panel className="bg-white">
-      <h2 className={HEADING}>A growing network</h2>
+      <h2 className={HEADING}>{numbers.heading}</h2>
       <ul className="grid grid-cols-2 gap-x-[18px] gap-y-8 lg:grid-cols-4 lg:gap-[clamp(20px,3vw,48px)]">
-        {PLACEHOLDER_STATS.map((stat) => (
-          <li key={stat.label} className={cn("flex flex-col gap-[clamp(10px,3vh,28px)] pt-6", RULE)}>
+        {numbers.stats.map((stat, index) => (
+          <li key={index} className={cn("flex flex-col gap-[clamp(10px,3vh,28px)] pt-6", RULE)}>
             <span className="font-heading text-[clamp(44px,min(7vw,16vh),112px)] font-semibold leading-none tracking-[-0.05em] text-[#b3121d]">
               {stat.value}
             </span>
@@ -101,26 +106,20 @@ function Numbers() {
   )
 }
 
-const FEATURES = [
-  { title: "Real-time updates", text: "Stock changes appear as soon as a blood bank saves them." },
-  { title: "Search by location", text: "Filter blood banks by city and by blood group." },
-  { title: "Emergency orders", text: "Mark an order as an emergency so the blood bank can see it." },
-  { title: "Secure access", text: "Each account sees only what its role allows." },
-]
-
-function Features() {
+function Features({ content }: SlideProps) {
+  const { features } = content
   return (
     <Panel className="bg-[#f5f2f2]">
       <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-[clamp(32px,6vw,96px)]">
         <div className="flex flex-col gap-3.5">
-          <h2 className={HEADING}>Built for speed and reliability</h2>
+          <h2 className={HEADING}>{features.heading}</h2>
           <p className={cn("max-w-[52ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed", MUTED)}>
-            Made for the moments when there is no time to call around.
+            {features.text}
           </p>
         </div>
         <ul className="grid grid-cols-2 gap-x-8">
-          {FEATURES.map((feature) => (
-            <li key={feature.title} className={cn("flex flex-col gap-1.5 py-[clamp(14px,2.4vh,24px)]", RULE)}>
+          {features.items.map((feature, index) => (
+            <li key={index} className={cn("flex flex-col gap-1.5 py-[clamp(14px,2.4vh,24px)]", RULE)}>
               <h3 className="font-heading text-[clamp(20px,1.9vw,27px)] font-semibold leading-tight">
                 {feature.title}
               </h3>
@@ -133,42 +132,22 @@ function Features() {
   )
 }
 
-const STEPS = [
-  {
-    image: "/Hospital-Places-Order.jpg",
-    alt: "Gloved hand holding a rack of blood sample tubes",
-    title: "1. Hospital places an order",
-    text: "Choose the blood group and the number of units.",
-  },
-  {
-    image: "/Order-Processing.jpg",
-    alt: "A filled blood bag with its tubing",
-    title: "2. Blood bank prepares it",
-    text: "The blood bank checks its stock and readies the units.",
-  },
-  {
-    image: "/Timely-Delivery.jpg",
-    alt: "A patient's arm beside a blood bag",
-    title: "3. The order is delivered",
-    text: "Follow each step until it is marked delivered.",
-  },
-]
-
-function HowItWorks() {
+function HowItWorks({ content }: SlideProps) {
+  const { steps } = content
   return (
     <Panel className="bg-[#22040a] text-white">
-      <h2 className={HEADING}>How it works</h2>
+      <h2 className={HEADING}>{steps.heading}</h2>
       <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
-        {STEPS.map((step) => (
-          <li key={step.title} className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-4 md:flex md:flex-col md:items-stretch">
+        {steps.items.map((step, index) => (
+          <li key={index} className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-4 md:flex md:flex-col md:items-stretch">
             <div className="h-[124px] overflow-hidden rounded md:h-[min(46vh,400px)]">
-              {/* Scaled from the bottom right to crop out the small logo in the corner of each photo */}
+              {/* Our own photos are scaled from the bottom right to crop out the small logo in the corner */}
               <Image
                 src={step.image}
                 alt={step.alt}
                 width={400}
                 height={400}
-                className="h-full w-full origin-bottom-right scale-[1.14] object-cover"
+                className={cn("h-full w-full object-cover", step.image.startsWith("/") && "origin-bottom-right scale-[1.14]")}
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -182,21 +161,23 @@ function HowItWorks() {
   )
 }
 
-const AUDIENCES = [
-  { title: "Hospitals", text: "Search stock, place orders and follow each delivery.", href: "/signup/hospital", action: "Register" },
-  { title: "Blood banks", text: "Manage stock and fulfil orders from hospitals.", href: "/signup/bloodbank", action: "Register" },
-  { title: "Donors", text: "Join the donor list and be ready when someone needs you.", href: "/signup/donor", action: "Register" },
-  { title: "Administrators", text: "Approve accounts and keep everything running smoothly.", href: "/auth", action: "Log in" },
+// In the same order as the groups in lib/page-content.ts
+const AUDIENCE_LINKS = [
+  { href: "/signup/hospital", action: "Register" },
+  { href: "/signup/bloodbank", action: "Register" },
+  { href: "/signup/donor", action: "Register" },
+  { href: "/auth", action: "Log in" },
 ]
 
-function Audiences() {
+function Audiences({ content }: SlideProps) {
+  const { audiences } = content
   return (
     <Panel className="bg-white">
-      <h2 className={HEADING}>Designed for everyone involved</h2>
+      <h2 className={HEADING}>{audiences.heading}</h2>
       <ul>
-        {AUDIENCES.map((audience) => (
+        {audiences.items.map((audience, index) => (
           <li
-            key={audience.title}
+            key={index}
             className={cn(
               "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-[clamp(10px,2.3vh,24px)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_100px] md:gap-8",
               RULE,
@@ -208,8 +189,8 @@ function Audiences() {
             <p className={cn("col-span-2 row-start-2 text-base leading-normal md:col-span-1 md:row-start-auto md:text-[17px]", MUTED)}>
               {audience.text}
             </p>
-            <TextLink href={audience.href} label={`${audience.action}: ${audience.title}`}>
-              {audience.action}
+            <TextLink href={AUDIENCE_LINKS[index].href} label={`${AUDIENCE_LINKS[index].action}: ${audience.title}`}>
+              {AUDIENCE_LINKS[index].action}
             </TextLink>
           </li>
         ))}
@@ -218,23 +199,23 @@ function Audiences() {
   )
 }
 
-function Donate() {
+function Donate({ content }: SlideProps) {
+  const { donate } = content
   return (
     <div className="grid min-h-full grid-rows-[minmax(200px,38vh)_1fr] bg-[#8f0d17] text-white md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:grid-rows-1">
       <div className="relative">
         <Image
-          src="/become-a-donor.jpeg"
-          alt="A donor giving blood in a clinic"
+          src={donate.image}
+          alt={donate.alt}
           fill
           sizes="(min-width: 768px) 45vw, 100vw"
           className="object-cover object-[50%_22%]"
         />
       </div>
       <div className="flex flex-col justify-center gap-[18px] px-5 py-7 md:gap-6 md:py-10 md:pl-[clamp(32px,5vw,88px)] md:pr-[clamp(56px,7vw,120px)]">
-        <h2 className={HEADING}>A drop from you. A second chance for someone in need.</h2>
+        <h2 className={HEADING}>{donate.heading}</h2>
         <p className="max-w-[52ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed text-[#fbe3e3]">
-          From your vein to someone&apos;s veins, a bridge of humanity. Your name, phone number and email stay off the
-          public donor list.
+          {donate.text}
         </p>
         <div className="flex flex-wrap gap-3">
           <PillLink href="/signup/donor" className="border-white bg-white text-[#8f0d17]">
@@ -249,25 +230,17 @@ function Donate() {
   )
 }
 
-const BENEFITS = [
-  "See blood bank stock in one search",
-  "Mark orders routine, urgent or emergency",
-  "Find blood banks and donors by location",
-  "One dashboard for administrators",
-  "Separate access for hospitals, blood banks and donors",
-  "Follow every order as its status changes",
-]
-
-function Network() {
+function Network({ content }: SlideProps) {
+  const { network } = content
   return (
     <Panel className="bg-[#f5f2f2]">
       <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-[clamp(32px,6vw,96px)]">
         <div className="flex flex-col gap-[clamp(16px,3vh,32px)]">
-          <h2 className={HEADING}>A blood network for India</h2>
+          <h2 className={HEADING}>{network.heading}</h2>
           <ul>
-            {BENEFITS.map((benefit) => (
-              <li key={benefit} className={cn("py-[clamp(8px,1.5vh,15px)] text-[clamp(16px,1.3vw,19px)] leading-snug", RULE)}>
-                {benefit}
+            {network.items.map((benefit, index) => (
+              <li key={index} className={cn("py-[clamp(8px,1.5vh,15px)] text-[clamp(16px,1.3vw,19px)] leading-snug", RULE)}>
+                {benefit.text}
               </li>
             ))}
           </ul>
@@ -301,21 +274,15 @@ function Network() {
   )
 }
 
-const HISTORY = [
-  { year: "1658", text: "Jan Swammerdam observed red blood cells using a microscope." },
-  { year: "1818", text: "James Blundell performed an early successful human-to-human blood transfusion." },
-  { year: "1901", text: "Karl Landsteiner discovered the ABO blood groups." },
-  { year: "1940", text: "Landsteiner and Alexander Wiener identified the Rh blood group factor." },
-]
-
-function History() {
+function History({ content }: SlideProps) {
+  const { history } = content
   return (
     <Panel className="bg-[#22040a] text-white">
-      <h2 className={HEADING}>Centuries of discovery behind every unit</h2>
+      <h2 className={HEADING}>{history.heading}</h2>
       <ol className="grid md:grid-cols-4 md:gap-[clamp(20px,3vw,48px)]">
-        {HISTORY.map((event) => (
+        {history.items.map((event, index) => (
           <li
-            key={event.year}
+            key={index}
             className="relative flex flex-col gap-1.5 border-l border-[#8a5a60] pb-6 pl-[22px] md:gap-4 md:border-l-0 md:border-t md:pb-0 md:pl-0 md:pt-[clamp(28px,6vh,56px)]"
           >
             <span
@@ -333,36 +300,32 @@ function History() {
   )
 }
 
-const ORDER_DETAILS = [
-  { title: "Patient details", text: "Name, age and gender." },
-  { title: "Doctor details", text: "Name and registration number." },
-  { title: "Prescription", text: "A clear photo or scan to upload." },
-  { title: "Your contact", text: "Your name and phone number." },
-]
-
 const FOOTER_LINKS = [
   { href: "/about", label: "About" },
+  { href: "/careers", label: "Careers" },
+  { href: "/camps", label: "Donation camps" },
   { href: "/contact", label: "Contact" },
   { href: "/donors", label: "Donors" },
   { href: "/auth", label: "Log in" },
 ]
 
-function Order() {
+function Order({ content }: SlideProps) {
+  const { order } = content
   return (
     <Panel className="bg-white">
       <div className="grid flex-1 content-center items-center gap-8 lg:grid-cols-2 lg:gap-[clamp(32px,6vw,96px)]">
         <div className="flex flex-col items-start gap-[clamp(18px,3vh,28px)]">
-          <h2 className={HEADING}>Ready to save lives?</h2>
+          <h2 className={HEADING}>{order.heading}</h2>
           <p className={cn("max-w-[52ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed", MUTED)}>
-            Order as a guest, without creating an account. Keep these details ready.
+            {order.text}
           </p>
           <PillLink href="/search" className="border-[#b3121d] bg-[#b3121d] text-white">
             Guest order
           </PillLink>
         </div>
         <ul className="grid grid-cols-2 gap-x-8">
-          {ORDER_DETAILS.map((detail) => (
-            <li key={detail.title} className={cn("flex flex-col gap-1 py-[clamp(10px,2vh,22px)]", RULE)}>
+          {order.items.map((detail, index) => (
+            <li key={index} className={cn("flex flex-col gap-1 py-[clamp(10px,2vh,22px)]", RULE)}>
               <strong className="font-heading text-xl font-semibold">{detail.title}</strong>
               <span className={cn("text-base leading-normal", MUTED)}>{detail.text}</span>
             </li>
@@ -383,14 +346,21 @@ function Order() {
   )
 }
 
-export const SLIDES: { name: string; Content: () => JSX.Element }[] = [
+type Slide = { name: string; Content: (props: SlideProps) => JSX.Element }
+
+const SLIDES: Slide[] = [
   { name: "Welcome", Content: Welcome },
   { name: "Our network in numbers", Content: Numbers },
   { name: "Features", Content: Features },
   { name: "How it works", Content: HowItWorks },
-  //{ name: "Who it is for", Content: Audiences },
+  { name: "Who it is for", Content: Audiences },
   { name: "Donate", Content: Donate },
   { name: "The network", Content: Network },
   { name: "History", Content: History },
   { name: "Guest order", Content: Order },
 ]
+
+// The numbers slide is left out when an admin has removed all the numbers
+export function getSlides(content: HomeContent) {
+  return SLIDES.filter((slide) => slide.Content !== Numbers || content.numbers.stats.length > 0)
+}

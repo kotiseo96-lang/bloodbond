@@ -7,9 +7,10 @@ import { ArrowLeft, Loader2 } from "lucide-react"
 import { supabase } from "@/integrations/supabase/client"
 import { toast } from "@/hooks/use-toast"
 import type { Tables } from "@/integrations/supabase/types"
-import { uploadToCloudinary } from "@/utils/cloudinary"
+import { CONTENT_IMAGE_TYPES, checkContentImage, uploadContentImage } from "@/lib/upload-content-image"
 import RichTextEditor from "@/components/RichTextEditor"
 import { isValidSlug, slugify } from "@/lib/blog"
+import { isRichTextEmpty } from "@/lib/rich-text"
 
 const INPUT = "w-full rounded-md border bg-background px-3 py-2"
 const LABEL = "mb-1 block text-sm font-medium"
@@ -37,9 +38,11 @@ export default function BlogPostForm({ post }: { post?: Tables<"blog_posts"> }) 
 
   async function uploadCover(file: File | undefined) {
     if (!file) return
+    const problem = checkContentImage(file)
+    if (problem) return showError(problem)
     setUploading(true)
     try {
-      setCoverImageUrl(await uploadToCloudinary(file))
+      setCoverImageUrl(await uploadContentImage(file))
     } catch (error) {
       console.error("Cover upload error:", error)
       showError("The image could not be uploaded. You can paste an image link instead.")
@@ -50,14 +53,12 @@ export default function BlogPostForm({ post }: { post?: Tables<"blog_posts"> }) 
 
   async function save(status: "draft" | "published") {
     const cover = coverImageUrl.trim()
-    // The editor returns HTML, e.g. "<p></p>" when empty. A post with only an image is not empty.
-    const isContentEmpty = !/<img\s/i.test(content) && content.replace(/<[^>]*>/g, "").trim() === ""
 
     if (!title.trim()) return showError("Please enter a title.")
     if (!isValidSlug(slug)) {
       return showError("The web address can only use small English letters, numbers and single hyphens.")
     }
-    if (isContentEmpty) return showError("Please write some content.")
+    if (isRichTextEmpty(content)) return showError("Please write some content.")
     if (cover && !/^https:\/\/\S+$/.test(cover)) {
       return showError("The cover image link must start with https://")
     }
@@ -193,7 +194,7 @@ export default function BlogPostForm({ post }: { post?: Tables<"blog_posts"> }) 
           <div className="mt-2 flex items-center gap-2 text-sm">
             <input
               type="file"
-              accept="image/*"
+              accept={CONTENT_IMAGE_TYPES}
               aria-label="Upload cover image"
               disabled={disabled}
               onChange={(e) => {
