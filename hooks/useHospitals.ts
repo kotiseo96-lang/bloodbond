@@ -9,6 +9,7 @@ type HospitalUpdate = Database["public"]["Tables"]["hospitals"]["Update"];
 
 export const useHospitals = () => {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
+  const [allHospitals, setAllHospitals] = useState<Hospital[]>([]);
   const [myHospital, setMyHospital] = useState<Hospital | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
@@ -19,14 +20,16 @@ export const useHospitals = () => {
       const { data, error } = await supabase
         .from('hospitals')
         .select('*')
-        .eq('is_active', true)
         .order('name');
 
       if (error) throw error;
-      setHospitals(data as unknown as Hospital[]);
+      // RLS returns inactive hospitals only to admins and to their owner
+      const rows = data as unknown as Hospital[];
+      setAllHospitals(rows);
+      setHospitals(rows.filter(h => h.is_active));
 
       if (user) {
-        const userHospital = (data as unknown as Hospital[]).find(h => h.user_id === user.id);
+        const userHospital = rows.find(h => h.user_id === user.id);
         setMyHospital(userHospital || null);
       }
     } catch (error) {
@@ -123,9 +126,26 @@ export const useHospitals = () => {
     }
   };
 
+  const setHospitalActive = async (id: string, isActive: boolean) => {
+    const { error } = await supabase
+      .from('hospitals')
+      .update({ is_active: isActive })
+      .eq('id', id)
+      .select('id')
+      .single();
+
+    if (error) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      return;
+    }
+
+    toast({ title: 'Success', description: isActive ? 'Hospital approved' : 'Hospital deactivated' });
+    await fetchHospitals();
+  };
+
   useEffect(() => {
     fetchHospitals();
   }, [user]);
 
-  return { hospitals, myHospital, isLoading, createHospital, updateHospital, refetch: fetchHospitals };
+  return { hospitals, allHospitals, myHospital, isLoading, createHospital, updateHospital, setHospitalActive, refetch: fetchHospitals };
 };

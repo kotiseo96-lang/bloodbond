@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { useDonors } from "@/hooks/useDonors";
 import type { Donor } from "@/hooks/useDonors";
+import { useLocations } from "@/hooks/useLocations";
 import { useAuth } from "@/src/contexts/AuthContext";
 
 import { Modal } from "@/src/components/ui/modal";
@@ -42,10 +43,11 @@ const Page: React.FC = () => {
     phone: "",
     message: "",
   });
-  const [filters, setFilters] = useState({ blood_group:"", city:"", area:"", available:false });
+  const [filters, setFilters] = useState({ blood_group:"", state:"", city:"", area:"", available:false });
   const [appliedFilters, setAppliedFilters] = useState(filters);
 
-  const { donors, isLoading, recordDonorInquiry } = useDonors(appliedFilters);
+  const { donors, isLoading, error, recordDonorInquiry } = useDonors(appliedFilters);
+  const { states, cities, areas, fetchCitiesByState, fetchAreasByCity } = useLocations();
 
   // ✅ ONLY LOGIC YOU NEED
   const handleBecomeDonor = () => {
@@ -61,7 +63,11 @@ const Page: React.FC = () => {
   const validateInquiryForm = () => {
     if (!inquiryForm.name.trim()) return "Name is required";
     if (!inquiryForm.email.trim()) return "Email is required";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inquiryForm.email.trim())) return "Please enter a valid email";
     if (!inquiryForm.phone.trim()) return "Phone is required";
+    if (!/^\+?[0-9]{10,15}$/.test(inquiryForm.phone.trim())) return "Please enter a valid phone number, digits only";
+    if (inquiryForm.name.trim().length > 200) return "Name is too long";
+    if (inquiryForm.message.length > 5000) return "Message is too long";
     return null;
   };
 
@@ -75,11 +81,18 @@ const Page: React.FC = () => {
       return;
     }
 
-    const result = await recordDonorInquiry(selectedDonor.id, inquiryForm);
+    const result = await recordDonorInquiry(selectedDonor.id, {
+      name: inquiryForm.name.trim(),
+      email: inquiryForm.email.trim(),
+      phone: inquiryForm.phone.trim(),
+      message: inquiryForm.message.trim(),
+    });
 
     if (result.success) {
       setModalState("success");
-      setModalMessage("Sent successfully!");
+      setModalMessage(
+        "Your request has been sent to our team. If it is approved, the donor will see your message and contact details.",
+      );
       setInquiryForm({ name: "", email: "", phone: "", message: "" });
       setShowInquiryModal(false);
     } else {
@@ -141,27 +154,57 @@ const Page: React.FC = () => {
             <option>AB-</option>
           </select>
 
-          <input
-            className="border rounded p-2"
-            placeholder="City"
-            onChange={(e) =>
-              setFilters({
-                ...filters,
-                city: e.target.value,
-              })
-            }
-          />
+          <select
+            aria-label="State"
+            className="border rounded p-2 min-w-0 disabled:opacity-50"
+            value={filters.state}
+            onChange={(e) => {
+              setFilters({ ...filters, state: e.target.value, city: "", area: "" });
+              fetchCitiesByState(states.find((item) => item.name === e.target.value)?.id || "");
+            }}
+          >
+            <option value="">All States</option>
+            {states.map((item) => (
+              <option key={item.id} value={item.name}>
+                {item.name}
+              </option>
+            ))}
+          </select>
 
-          <input
-            className="border rounded p-2"
-            placeholder="Area"
-            onChange={(e) =>
-              setFilters({
-                ...filters,
-                area: e.target.value,
-              })
-            }
-          />
+          <select
+            aria-label="City"
+            className="border rounded p-2 min-w-0 disabled:opacity-50"
+            value={filters.city}
+            disabled={!filters.state}
+            onChange={(e) => {
+              setFilters({ ...filters, city: e.target.value, area: "" });
+              fetchAreasByCity(cities.find((item) => item.name === e.target.value)?.id || "");
+            }}
+          >
+            <option value="">All Cities</option>
+            {cities.map((item) => (
+              <option key={item.id} value={item.name}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Area"
+            className="border rounded p-2 min-w-0 disabled:opacity-50"
+            value={filters.area}
+            disabled={!filters.city || areas.length === 0}
+            onChange={(e) => {
+              setFilters({ ...filters, area: e.target.value });
+            }}
+          >
+            <option value="">{filters.city && areas.length === 0 ? "No areas listed for this city" : "All Areas"}</option>
+            {areas.map((item) => (
+              <option key={item.id} value={item.name}>
+                {item.name}
+              </option>
+            ))}
+          </select>
 
           <label>
             <input
@@ -204,6 +247,7 @@ onClick={()=>{
 
 const empty={
 blood_group:"",
+state:"",
 city:"",
 area:"",
 available:false
@@ -211,6 +255,7 @@ available:false
 
 setFilters(empty);
 setAppliedFilters(empty);
+fetchCitiesByState("");
 
 }}
 >
@@ -219,17 +264,18 @@ Clear
 
         </div>
 
-            {donors.length === 0 ? (
+            {error ? (
+              <p className="text-center">Could not load donors. Please try again.</p>
+            ) : donors.length === 0 ? (
               <p className="text-center">No donors found</p>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
                       <TableHead>Blood Group</TableHead>
                       <TableHead>Location</TableHead>
-                      <TableHead>Last Donation</TableHead>
+                      <TableHead>Available</TableHead>
                       <TableHead>Action</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -237,17 +283,12 @@ Clear
                   <TableBody>
                     {donors.map((donor) => (
                       <TableRow key={donor.id}>
-                        <TableCell>{donor.name}</TableCell>
                         <TableCell>{donor.blood_group}</TableCell>
                         <TableCell>
-                          {donor.area}, {donor.city}
+                          {[donor.area, donor.city].filter(Boolean).join(", ") || "—"}
                         </TableCell>
                         <TableCell>
-                          {donor.last_donation_date
-                            ? new Date(
-                                donor.last_donation_date,
-                              ).toLocaleDateString()
-                            : "—"}
+                          {donor.is_available ? "Yes" : "No"}
                         </TableCell>
                         <TableCell>
                           <Button
@@ -281,7 +322,7 @@ Clear
               </button>
 
               <h2 className="text-lg font-semibold mb-4">
-                Contact {selectedDonor.name}
+                Contact a {selectedDonor.blood_group} donor
               </h2>
               <div className="space-y-3">
                 <Input
@@ -319,6 +360,11 @@ Clear
                   }
                 />
               </div>
+
+              <p className="text-sm text-gray-500 mt-3">
+                Our team checks every request. If it is approved, the donor will see your name, phone, email and
+                message.
+              </p>
 
               <div className="flex justify-center mt-4">
                 <Button onClick={handleInquiry}>Send</Button>

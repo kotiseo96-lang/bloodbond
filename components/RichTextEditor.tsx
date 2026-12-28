@@ -2,6 +2,8 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Heading from "@tiptap/extension-heading";
 import Underline from "@tiptap/extension-underline";
+import Link from "@tiptap/extension-link";
+import Image from "@tiptap/extension-image";
 import { useEffect, useState } from "react";
 
 import {
@@ -13,7 +15,12 @@ import {
   Redo2,
   List,
   ListOrdered,
+  Link2,
+  Unlink,
+  ImageIcon,
+  Loader2,
 } from "lucide-react";
+import { uploadToCloudinary } from "@/utils/cloudinary";
 
 interface Props {
   value: string;
@@ -33,6 +40,8 @@ export default function RichTextEditor({
       StarterKit.configure({ heading: false }),
       Heading.configure({ levels: [1, 2, 3] }),
       Underline,
+      Link.configure({ openOnClick: false }),
+      Image,
     ],
     content: value || "",
     editable,
@@ -44,6 +53,13 @@ export default function RichTextEditor({
 
   const [blockType, setBlockType] = useState<"0" | "1" | "2" | "3">("0");
   const [, forceUpdate] = useState({});
+
+  // Which address box is open under the toolbar, if any
+  const [insertMode, setInsertMode] = useState<"link" | "image" | null>(null);
+  const [url, setUrl] = useState("");
+  const [altText, setAltText] = useState("");
+  const [insertError, setInsertError] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   // Keep external `value` changes (e.g. loading a page for edit) in sync
   useEffect(() => {
@@ -90,6 +106,56 @@ export default function RichTextEditor({
   }, [editor]);
 
   if (!editor) return null;
+
+  const toggleInsert = (mode: "link" | "image") => {
+    setUrl(mode === "link" ? editor.getAttributes("link").href || "" : "");
+    setAltText("");
+    setInsertError("");
+    setInsertMode(insertMode === mode ? null : mode);
+  };
+
+  const insertLink = () => {
+    let href = url.trim();
+    // "example.com" on its own would point to a page on this site
+    if (href && !/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(href)) href = `https://${href}`;
+    if (!href || /\s/.test(href)) {
+      setInsertError("Please enter a valid link.");
+      return;
+    }
+    if (editor.state.selection.empty && !editor.isActive("link")) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] })
+        .run();
+    } else {
+      editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+    }
+    setInsertMode(null);
+  };
+
+  const insertImage = (src: string) => {
+    if (!/^https:\/\/\S+$/.test(src)) {
+      setInsertError("The image link must start with https://");
+      return;
+    }
+    editor.chain().focus().setImage({ src, alt: altText.trim() }).run();
+    setInsertMode(null);
+  };
+
+  const uploadImage = async (file: File | undefined) => {
+    if (!file) return;
+    setInsertError("");
+    setUploading(true);
+    try {
+      insertImage(await uploadToCloudinary(file));
+    } catch (error) {
+      console.error("Image upload error:", error);
+      setInsertError("The image could not be uploaded. You can paste an image link instead.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <div className="border rounded-lg overflow-hidden prose prose-neutral">
@@ -187,7 +253,87 @@ export default function RichTextEditor({
         >
           <ListOrdered size={18} />
         </button>
+
+        <div className="w-px h-6 bg-border mx-1" />
+
+        {/* Link / Image */}
+        <button
+          type="button"
+          title="Add link"
+          onClick={() => toggleInsert("link")}
+          className={`p-2 rounded hover:bg-muted ${editor.isActive("link") ? "bg-muted" : ""}`}
+        >
+          <Link2 size={18} />
+        </button>
+        {editor.isActive("link") && (
+          <button
+            type="button"
+            title="Remove link"
+            onClick={() => editor.chain().focus().extendMarkRange("link").unsetLink().run()}
+            className="p-2 rounded hover:bg-muted"
+          >
+            <Unlink size={18} />
+          </button>
+        )}
+        <button
+          type="button"
+          title="Add image"
+          onClick={() => toggleInsert("image")}
+          className="p-2 rounded hover:bg-muted"
+        >
+          <ImageIcon size={18} />
+        </button>
       </div>
+
+      {insertMode && (
+        <div className="flex flex-wrap items-center gap-2 border-b p-2 text-sm">
+          <input
+            autoFocus
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              if (insertMode === "link") insertLink();
+              else insertImage(url.trim());
+            }}
+            aria-label={insertMode === "link" ? "Link address" : "Image link"}
+            placeholder={insertMode === "link" ? "https://example.com" : "https://example.com/image.jpg"}
+            className="min-w-[200px] flex-1 rounded border bg-background px-2 py-1"
+          />
+          {insertMode === "image" && (
+            <input
+              value={altText}
+              onChange={(e) => setAltText(e.target.value)}
+              aria-label="Image description"
+              placeholder="Describe the image"
+              className="min-w-[160px] flex-1 rounded border bg-background px-2 py-1"
+            />
+          )}
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => (insertMode === "link" ? insertLink() : insertImage(url.trim()))}
+            className="rounded bg-primary px-3 py-1 text-primary-foreground disabled:opacity-50"
+          >
+            {insertMode === "link" ? "Add link" : "Add image"}
+          </button>
+          {insertMode === "image" && (
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="Upload image"
+              disabled={uploading}
+              onChange={(e) => {
+                uploadImage(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          )}
+          {uploading && <Loader2 size={18} className="animate-spin" />}
+          {insertError && <p className="w-full text-destructive">{insertError}</p>}
+        </div>
+      )}
 
       {/* Editor Area */}
       <div className="p-4 min-h-[200px] max-h-[400px] overflow-y-auto">

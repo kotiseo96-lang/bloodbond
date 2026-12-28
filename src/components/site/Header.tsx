@@ -31,6 +31,9 @@ export default function Header() {
         <Link href="/about">
             <Button variant="ghost">About</Button>
           </Link>
+          <Link href="/blog">
+            <Button variant="ghost">Blog</Button>
+          </Link>
           <Link href="/contact">
             <Button variant="ghost">Contact</Button>
           </Link>
@@ -58,6 +61,11 @@ export default function Header() {
                 <Link href="/auth" onClick={handleLinkClick}>
                   <Button variant="ghost" className="w-full justify-start">
                     Login
+                  </Button>
+                </Link>
+                <Link href="/blog" onClick={handleLinkClick}>
+                  <Button variant="ghost" className="w-full justify-start">
+                    Blog
                   </Button>
                 </Link>
                 <Link href="/donors" onClick={handleLinkClick}>

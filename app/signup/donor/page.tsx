@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Droplet, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { registerAccount } from "@/lib/register-account";
+import { useLocations } from "@/hooks/useLocations";
 import { Modal } from "@/src/components/ui/modal";
 import { z } from "zod";
 
@@ -19,8 +20,9 @@ const donorSignupSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   phone: z.string().min(10),
-  city: z.string().min(1),
-  area: z.string().min(1),
+  state_id: z.string().min(1, "Please select a state"),
+  city_id: z.string().min(1, "Please select a city"),
+  area_id: z.string(),
   blood_group: z.string().min(1),
   last_donation_date: z.string().optional(),
   occupation: z.string().min(1),
@@ -32,6 +34,7 @@ const donorSignupSchema = z.object({
 const DonorSignup: React.FC = () => {
   const { signUp } = useAuth();
   const navigate = useNavigate();
+  const { states, cities, areas, fetchCitiesByState, fetchAreasByCity } = useLocations();
   const [step, setStep] = useState(1);
 
   const [loading, setLoading] = useState(false);
@@ -41,8 +44,9 @@ const DonorSignup: React.FC = () => {
     email: "",
     password: "",
     phone: "",
-    city: "",
-    area: "",
+    state_id: "",
+    city_id: "",
+    area_id: "",
     blood_group: "",
     last_donation_date: "",
     occupation: "",
@@ -69,56 +73,23 @@ const DonorSignup: React.FC = () => {
         throw new Error(validation.error.errors[0].message);
       }
 
-      /* STEP 1: SIGNUP */
-      const { error: signUpError } = await signUp(
-        form.email,
-        form.password,
-        form.name,
-        "donor",
-      );
-
-      if (signUpError) throw signUpError;
-
-      /* STEP 2: GET AUTH USER (FIXED) */
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
-
-      const user = authData?.user;
-
-      if (authError || !user) {
-        throw new Error("User creation failed or session not ready");
-      }
-
-      // handle_new_user() already made profiles, user_wallets,
-      // user_roles('donor') and the donors row — only fill in the rest.
-      await supabase
-        .from("donors")
-        .update({
-          name,
-          phone,
-          city,
-          area,
-          blood_group,
-          last_donation_date: form.last_donation_date || null,
-          occupation,
-          mode_of_transport,
-        })
-        .eq("user_id", user.id);
-
-      /* STEP 5: PROFILE */
-      const { error: profileError } = await supabase.from("profiles").upsert(
-        {
-          id: user.id,
-          email: form.email,
-          full_name: form.name,
+      await registerAccount({
+        signUp,
+        email: form.email,
+        password: form.password,
+        name: form.name,
+        role: "donor",
+        details: {
           phone: form.phone,
+          state_id: form.state_id,
+          city_id: form.city_id,
+          area_id: form.area_id || null,
+          blood_group: form.blood_group,
+          last_donation_date: form.last_donation_date || null,
+          occupation: form.occupation,
+          mode_of_transport: form.mode_of_transport,
         },
-        {
-          onConflict: "id",
-        },
-      );
-
-      if (profileError) throw profileError;
+      });
 
       setModal({
         isOpen: true,
@@ -192,17 +163,59 @@ const DonorSignup: React.FC = () => {
                     }
                   />
 
-                  <Input
-                    placeholder="City"
-                    value={form.city}
-                    onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  />
+                  <select
+                    aria-label="State"
+                    value={form.state_id}
+                    onChange={(e) => {
+                      setForm({ ...form, state_id: e.target.value, city_id: "", area_id: "" });
+                      fetchCitiesByState(e.target.value);
+                    }}
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                  >
+                    <option value="">Select State</option>
+                    {states.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
 
-                  <Input
-                    placeholder="Area"
-                    value={form.area}
-                    onChange={(e) => setForm({ ...form, area: e.target.value })}
-                  />
+                  <select
+                    aria-label="City"
+                    value={form.city_id}
+                    disabled={!form.state_id}
+                    onChange={(e) => {
+                      setForm({ ...form, city_id: e.target.value, area_id: "" });
+                      fetchAreasByCity(e.target.value);
+                    }}
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                  >
+                    <option value="">Select City</option>
+                    {cities.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Area"
+                    value={form.area_id}
+                    disabled={!form.city_id || areas.length === 0}
+                    onChange={(e) => {
+                      setForm({ ...form, area_id: e.target.value });
+                    }}
+                    className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                  >
+                    <option value="">
+                      {form.city_id && areas.length === 0 ? "No areas listed for this city" : "Select Area"}
+                    </option>
+                    {areas.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
                 </>
               )}
 
@@ -298,18 +311,11 @@ const DonorSignup: React.FC = () => {
                             phone: z
                               .string()
                               .min(10, "Enter a Valid Phone Number"),
-                            city: z
+                            state_id: z.string().min(1, "Please select a state"),
+                            city_id: z.string().min(1, "Please select a city"),
+                            area_id: z
                               .string()
-                              .min(
-                                2,
-                                "City Name must have atleast 2 Characters",
-                              ),
-                            area: z
-                              .string()
-                              .min(
-                                2,
-                                "Area Name must have atleast 2 Characters",
-                              ),
+                              .min(areas.length > 0 ? 1 : 0, "Please select an area"),
                           }).parse(form);
                         }
 

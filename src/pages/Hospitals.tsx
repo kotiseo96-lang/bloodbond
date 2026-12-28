@@ -1,6 +1,7 @@
 import React from 'react';
 import { useHospitals } from '@/hooks/useHospitals';
 import { useOrders } from '@/hooks/useOrders';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -8,7 +9,7 @@ import { Activity, Phone, MapPin, Mail, CheckCircle, XCircle } from 'lucide-reac
 import { format } from 'date-fns';
 
 const Hospitals: React.FC = () => {
-  const { hospitals, isLoading } = useHospitals();
+  const { allHospitals, isLoading, setHospitalActive } = useHospitals();
   const { orders } = useOrders();
 
   const getOrderCount = (hospitalId: string) => {
@@ -36,11 +37,12 @@ const Hospitals: React.FC = () => {
                 <TableHead>Orders</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Joined</TableHead>
+                <TableHead>Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {hospitals.length > 0 ? (
-                hospitals.map((hospital) => (
+              {allHospitals.length > 0 ? (
+                allHospitals.map((hospital) => (
                   <TableRow key={hospital.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -92,11 +94,20 @@ const Hospitals: React.FC = () => {
                     <TableCell className="text-muted-foreground text-sm">
                       {format(new Date(hospital.created_at), 'PP')}
                     </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant={hospital.is_active ? 'outline' : 'default'}
+                        onClick={() => setHospitalActive(hospital.id, !hospital.is_active)}
+                      >
+                        {hospital.is_active ? 'Deactivate' : 'Approve'}
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12">
+                  <TableCell colSpan={7} className="text-center py-12">
                     <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <p className="text-muted-foreground">No hospitals registered yet</p>
                   </TableCell>

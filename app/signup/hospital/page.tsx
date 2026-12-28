@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Building2, Droplet, Loader2, MapPin } from "lucide-react"
-import { supabase } from "@/integrations/supabase/client"
+import { registerAccount } from "@/lib/register-account"
 import { Modal } from "@/src/components/ui/modal"
 import { z } from "zod"
 import { useLocations } from "@/hooks/useLocations"
@@ -86,40 +86,32 @@ export default function Page() {
       }
   
       try {
-        const { error } = await signUp(email, password, hospitalName, "hospital")
-        if (error) throw error
-  
-        const {
-          data: { user: newUser },
-        } = await supabase.auth.getUser()
-  
-        if (!newUser) throw new Error("User not found")
-  
-        await supabase.from("user_roles").insert({
-          user_id: newUser.id,
-          role: "hospital",
-        })
-  
-        await supabase.from("hospitals").insert({
-          user_id: newUser.id,
-          name: hospitalName,
-          address,
-          state_id: stateId,
-          city_id: cityId,
-          area_id: areaId || null,
-          zip_code: zipCode,
-          phone,
+        await registerAccount({
+          signUp,
           email,
+          password,
+          name: hospitalName,
+          role: "hospital",
+          details: {
+            address,
+            state_id: stateId,
+            city_id: cityId,
+            area_id: areaId || null,
+            zip_code: zipCode,
+            phone,
+          },
         })
-  
+
         setModalState({
           isOpen: true,
           title: "Success",
-          message: "Hospital account created successfully",
+          message: "Hospital account created. An admin needs to approve it before you can use it.",
           type: "success",
         })
   
-        setTimeout(() => navigate("/dashboard"), 1200)
+        setTimeout(() => {
+          window.location.href = "/dashboard"
+        }, 2500)
       } catch (err: any) {
         setModalState({
           isOpen: true,

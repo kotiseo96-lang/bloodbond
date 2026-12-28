@@ -4,6 +4,7 @@ import type React from "react"
 import { useAuth } from "@/src/contexts/AuthContext"
 import { useBloodBanks } from "@/hooks/useBloodBanks"
 import { useBloodStock } from "@/hooks/useBloodStock"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -12,7 +13,7 @@ import { format } from "date-fns"
 
 const BloodBanks: React.FC = () => {
   const { role } = useAuth()
-  const { bloodBanks, isLoading } = useBloodBanks()
+  const { bloodBanks, allBloodBanks, isLoading, setBloodBankActive } = useBloodBanks()
   const { stock } = useBloodStock()
 
   if (role === "hospital") {
@@ -100,11 +101,12 @@ const BloodBanks: React.FC = () => {
                 <TableHead>Stock</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Joined</TableHead>
+                <TableHead>Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {bloodBanks.length > 0 ? (
-                bloodBanks.map((bank) => (
+              {allBloodBanks.length > 0 ? (
+                allBloodBanks.map((bank) => (
                   <TableRow key={bank.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -155,11 +157,20 @@ const BloodBanks: React.FC = () => {
                     <TableCell className="text-muted-foreground text-sm">
                       {format(new Date(bank.created_at), "PP")}
                     </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant={bank.is_active ? "outline" : "default"}
+                        onClick={() => setBloodBankActive(bank.id, !bank.is_active)}
+                      >
+                        {bank.is_active ? "Deactivate" : "Approve"}
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12">
+                  <TableCell colSpan={7} className="text-center py-12">
                     <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <p className="text-muted-foreground">No blood banks registered yet</p>
                   </TableCell>

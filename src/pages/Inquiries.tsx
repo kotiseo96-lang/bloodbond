@@ -18,7 +18,7 @@ import type { InquiryStatus } from "@/types/database"
 import { INQUIRY_STATUS_LABELS, INQUIRY_CATEGORY_LABELS } from "@/types/database"
 
 const Inquiries: React.FC = () => {
-  const { inquiries, isLoading, updateInquiryStatus, respondToInquiry } = useInquiries()
+  const { inquiries, isLoading, updateInquiryStatus, reviewInquiry, respondToInquiry } = useInquiries()
   const { user } = useAuth()
   const [selectedInquiry, setSelectedInquiry] = useState<string | null>(null)
   const [responseText, setResponseText] = useState("")
@@ -49,6 +49,17 @@ const Inquiries: React.FC = () => {
         return "bg-gray-100 text-gray-800 border-gray-200"
       default:
         return "bg-gray-100 text-gray-800"
+    }
+  }
+
+  const getApprovalColor = (approval: string) => {
+    switch (approval) {
+      case "approved":
+        return "bg-green-100 text-green-800 border-green-200"
+      case "rejected":
+        return "bg-red-100 text-red-800 border-red-200"
+      default:
+        return "bg-yellow-100 text-yellow-800 border-yellow-200"
     }
   }
 
@@ -129,6 +140,8 @@ const Inquiries: React.FC = () => {
                 <option value="technical">Technical</option>
                 <option value="support">Support</option>
                 <option value="feedback">Feedback</option>
+                <option value="donor">Donor</option>
+                <option value="contact">Contact</option>
               </select>
             </div>
           </div>
@@ -144,6 +157,7 @@ const Inquiries: React.FC = () => {
                 <TableHead>Category</TableHead>
                 <TableHead>Priority</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>Donor Approval</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Action</TableHead>
               </TableRow>
@@ -177,6 +191,15 @@ const Inquiries: React.FC = () => {
                         {INQUIRY_STATUS_LABELS[inquiry.status]}
                       </Badge>
                     </TableCell>
+                    <TableCell>
+                      {inquiry.donor_id ? (
+                        <Badge className={getApprovalColor(inquiry.approval_status)} variant="outline">
+                          {inquiry.approval_status.charAt(0).toUpperCase() + inquiry.approval_status.slice(1)}
+                        </Badge>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
                     <TableCell className="text-muted-foreground text-sm">
                       {format(new Date(inquiry.created_at), "PP")}
                     </TableCell>
@@ -190,7 +213,7 @@ const Inquiries: React.FC = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-12">
+                  <TableCell colSpan={8} className="text-center py-12">
                     <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <p className="text-muted-foreground">No inquiries found</p>
                   </TableCell>
@@ -234,6 +257,50 @@ const Inquiries: React.FC = () => {
                     </select>
                   </div>
                 </div>
+
+                {/* Donor approval */}
+                {currentInquiry.donor_id && (
+                  <div className="p-4 rounded-lg border space-y-3">
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground uppercase">For donor</p>
+                      <p className="font-medium">
+                        {currentInquiry.donors
+                          ? [
+                              currentInquiry.donors.name,
+                              currentInquiry.donors.blood_group,
+                              currentInquiry.donors.area,
+                              currentInquiry.donors.city,
+                            ]
+                              .filter(Boolean)
+                              .join(", ")
+                          : "Donor details unavailable"}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {currentInquiry.approval_status === "approved"
+                          ? "Approved. The donor can see this message and the sender's contact details."
+                          : currentInquiry.approval_status === "rejected"
+                            ? "Rejected. The donor cannot see this."
+                            : "Waiting for your approval. The donor cannot see this yet."}
+                      </p>
+                    </div>
+                    <div className="flex gap-3">
+                      {currentInquiry.approval_status !== "approved" && (
+                        <Button size="sm" onClick={() => reviewInquiry(currentInquiry.id, "approved")}>
+                          Approve
+                        </Button>
+                      )}
+                      {currentInquiry.approval_status !== "rejected" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => reviewInquiry(currentInquiry.id, "rejected")}
+                        >
+                          Reject
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Subject */}
                 <div>

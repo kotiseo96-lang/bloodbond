@@ -17,6 +17,9 @@ export const metadata: Metadata = {
     // openGraph: { type: "website", siteName: "Blood Bond", title, description },
     // twitter: { card: "summary_large_image", title, description },
     robots: { index: true, follow: true },
+    icons: {
+      icon: '/Blood-Bond-Favicon.png'
+    }
   }
 
 export default function RootLayout({

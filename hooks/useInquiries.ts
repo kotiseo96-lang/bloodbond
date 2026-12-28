@@ -12,10 +12,13 @@ export const useInquiries = () => {
 
   const fetchInquiries = async () => {
     try {
-      const { data, error } = await supabase.from("inquiries").select("*").order("created_at", { ascending: false })
+      const { data, error } = await supabase
+        .from("inquiries")
+        .select("*, donors!inquiries_donor_id_fkey(name, blood_group, city, area)")
+        .order("created_at", { ascending: false })
 
       if (error) throw error
-      setInquiries(data as Inquiry[])
+      setInquiries(data as unknown as Inquiry[])
     } catch (error) {
       console.error("Error fetching inquiries:", error)
       toast({
@@ -51,6 +54,30 @@ export const useInquiries = () => {
         variant: "destructive",
       })
     }
+  }
+
+  const reviewInquiry = async (inquiryId: string, decision: "approved" | "rejected") => {
+    const { error } = await (supabase as any).rpc("review_inquiry", {
+      p_inquiry_id: inquiryId,
+      p_decision: decision,
+    })
+
+    if (error) {
+      console.error("Error reviewing inquiry:", error)
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      })
+      return
+    }
+
+    toast({
+      title: decision === "approved" ? "Inquiry Approved" : "Inquiry Rejected",
+      description:
+        decision === "approved" ? "The donor can now see it in their dashboard" : "The donor cannot see it",
+    })
+    await fetchInquiries()
   }
 
   const respondToInquiry = async (inquiryId: string, response: string, adminId: string) => {
@@ -111,6 +138,7 @@ export const useInquiries = () => {
     inquiries,
     isLoading,
     updateInquiryStatus,
+    reviewInquiry,
     respondToInquiry,
     refetch: fetchInquiries,
   }

@@ -1,13 +1,4 @@
-import Hero from "@/src/components/landing/Hero"
-import Features from "@/src/components/landing/Features"
-import UserTypes from "@/src/components/landing/UserTypes"
-import Benefits from "@/src/components/landing/Benefits"
-import CTA from "@/src/components/landing/CTA"
-import Footer from "@/src/components/site/Footer"
-import Header from "@/src/components/site/Header"
-import Stats from "@/src/components/landing/Stats"
-import HowItWorks from "@/src/components/landing/HowItWorks"
-import DonorCTA from "@/src/components/landing/DonorCTA"
+import HomeSlides from "@/src/components/home/HomeSlides"
 
 export const metadata = {
   title: { absolute: "Blood Bond — Connect Hospitals, Blood Banks & Donors" },
@@ -23,18 +14,5 @@ export const metadata = {
 }
 
 export default function Page() {
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <Hero />
-      <Stats />
-      <Features />
-      <HowItWorks />
-      <UserTypes />
-      <DonorCTA />
-      <Benefits />
-      <CTA />
-      <Footer />
-    </div>
-  )
+  return <HomeSlides />
 }

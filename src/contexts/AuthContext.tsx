@@ -6,10 +6,13 @@ import type { User, Session } from "@supabase/supabase-js"
 import { supabase } from "@/integrations/supabase/client"
 import type { AppRole } from "@/types/database"
 
+type RoleStatus = "loading" | "ready" | "missing" | "error"
+
 interface AuthContextType {
   user: User | null
   session: Session | null
   role: AppRole | null
+  roleStatus: RoleStatus
   isLoading: boolean
   signUp: (email: string, password: string, fullName: string, role: AppRole) => Promise<{ error: Error | null }>
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
@@ -30,6 +33,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [role, setRole] = useState<AppRole | null>(null)
+  const [roleStatus, setRoleStatus] = useState<RoleStatus>("loading")
   const [isLoading, setIsLoading] = useState(true)
 
   const fetchUserRole = async (userId: string) => {
@@ -46,12 +50,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error) {
         console.error("Error fetching role:", error)
+        setRoleStatus("error")
         return null
       }
 
-      return data?.role as AppRole | null
+      setRoleStatus(data ? "ready" : "missing")
+      return (data?.role ?? null) as AppRole | null
     } catch (error) {
       console.error("Error in fetchUserRole:", error)
+      setRoleStatus("error")
       return null
     }
   }
@@ -71,6 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }, 0)
       } else {
         setRole(null)
+        setRoleStatus("loading")
         setIsLoading(false)
       }
     })
@@ -146,7 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, role, isLoading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, session, role, roleStatus, isLoading, signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   )

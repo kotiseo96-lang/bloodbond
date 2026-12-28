@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { supabase } from "@/src/integrations/supabase/client"
-
-const BLOOD_BANK_ID = "9cb27456-fbb4-43b4-b006-2faddb7e460c"
+import { useBloodBanks } from "@/hooks/useBloodBanks"
 
 export default function DonationForm({
   onDonationAdded,
@@ -12,7 +11,9 @@ export default function DonationForm({
 }) {
   const [email, setEmail] = useState("")
   const [donor, setDonor] = useState<any>(null)
+  const [bloodBankId, setBloodBankId] = useState("")
   const [loading, setLoading] = useState(false)
+  const { bloodBanks, isLoading: banksLoading } = useBloodBanks()
 
   // 🔍 Auto search with debounce
   useEffect(() => {
@@ -56,13 +57,13 @@ export default function DonationForm({
   }
 
   const addDonation = async () => {
-    if (!donor) return
+    if (!donor || !bloodBankId) return
   
     setLoading(true)
   
     const { error } = await supabase.rpc("add_donation_with_wallet", {
       p_donor_id: donor.id,
-      p_blood_bank_id: BLOOD_BANK_ID,
+      p_blood_bank_id: bloodBankId,
       p_units: 1, // ✅ hardcoded
     })
   
@@ -101,10 +102,29 @@ export default function DonationForm({
       {/* Add Donation */}
       {donor && (
         <>
+          <select
+            className="border p-2 rounded w-full"
+            aria-label="Blood bank"
+            value={bloodBankId}
+            onChange={(e) => setBloodBankId(e.target.value)}
+          >
+            <option value="">Select blood bank</option>
+            {bloodBanks.map((bank) => (
+              <option key={bank.id} value={bank.id}>
+                {bank.name} ({bank.city})
+              </option>
+            ))}
+          </select>
+
+          {!banksLoading && bloodBanks.length === 0 && (
+            <p className="text-sm text-red-600">
+              No approved blood banks found. Approve one on the Blood Banks page first.
+            </p>
+          )}
 
           <button
             onClick={addDonation}
-            disabled={loading}
+            disabled={loading || !bloodBankId}
             className="bg-green-600 text-white px-4 py-2 rounded w-full"
           >
             Add Donation

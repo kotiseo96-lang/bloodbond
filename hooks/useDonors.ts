@@ -5,14 +5,11 @@ import { supabase } from "../integrations/supabase/client"
 
 export interface Donor {
   id: string
-  name: string
-  email: string
-  phone: string
-  city: string
-  area: string
+  state: string | null
+  city: string | null
+  area: string | null
   blood_group: string
-  last_donation_date: string
-  created_at: string
+  is_available: boolean
 }
 
 export const useDonors = (filters:any={})  => {
@@ -25,11 +22,14 @@ export const useDonors = (filters:any={})  => {
     const fetchDonors = async () => {
       try {
         setIsLoading(true)
-        let query = supabase
-    .from("donors").select("*").order("created_at", { ascending: false })
+        // Returns anonymous rows only. The donors table itself is private.
+        let query = (supabase as any).rpc("get_public_donors")
+    .order("is_available", { ascending: false }).order("city").order("area").order("id")
   if (filters.blood_group) query = query.eq("blood_group", filters.blood_group)
-  if (filters.city)  query = query.ilike("city",  `%${filters.city}%`)
-  if (filters.area)  query = query.ilike("area",  `%${filters.area}%`)
+  // Names come from the dropdowns. ilike without % is an exact match that ignores upper and lower case.
+  if (filters.state) query = query.ilike("state", filters.state)
+  if (filters.city)  query = query.ilike("city",  filters.city)
+  if (filters.area)  query = query.ilike("area",  filters.area)
   if (filters.available) query = query.eq("is_available", true)
   const { data, error: fetchError } = await query
 
@@ -46,28 +46,10 @@ export const useDonors = (filters:any={})  => {
 
     fetchDonors()
   }, [filters.blood_group,
+    filters.state,
     filters.city,
     filters.area,
     filters.available])
-
-  // Add new donor
-  const addDonor = async (donorData: Omit<Donor, "id" | "created_at">) => {
-    try {
-      const { data, error: insertError } = await supabase
-        .from("donors")
-        .insert([donorData])
-        .select("*")
-        .single()
-
-      if (insertError) throw insertError
-
-      setDonors([data as Donor, ...donors])
-      return { success: true, donor: data }
-    } catch (err) {
-      console.error("Error adding donor:", err)
-      return { success: false, error: err instanceof Error ? err.message : "Failed to add donor" }
-    }
-  }
 
   // Record donor inquiry
   const recordDonorInquiry = async (
@@ -104,7 +86,6 @@ export const useDonors = (filters:any={})  => {
     donors,
     isLoading,
     error,
-    addDonor,
     recordDonorInquiry,
   }
 }

@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Droplet, Loader2, MapPin, Clock } from "lucide-react"
-import { supabase } from "@/integrations/supabase/client"
+import { registerAccount } from "@/lib/register-account"
 import { Modal } from "@/src/components/ui/modal"
 import { z } from "zod"
 import { useLocations } from "@/hooks/useLocations"
+import { OperatingHoursInput } from "@/components/OperatingHoursInput"
 
 /* ---------------- VALIDATION ---------------- */
 
@@ -26,7 +27,7 @@ const bloodBankSignupSchema = z.object({
     .string()
     .min(10, "Phone must be at least 10 characters")
     .regex(/^\d+$/, "Phone must contain only numbers"),
-  operatingHours: z.string().min(1, "Operating hours must be provided"),
+  operatingHours: z.string().min(1, "Please choose valid opening and closing times, or Open 24 hours"),
   stateId: z.string().min(1, "Please select State"),
   cityId: z.string().min(1, "Please select City"),
 })
@@ -93,41 +94,33 @@ const BloodBankSignup: React.FC = () => {
     }
 
     try {
-      const { error } = await signUp(email, password, bloodBankName, "blood_bank")
-      if (error) throw error
-
-      const {
-        data: { user: newUser },
-      } = await supabase.auth.getUser()
-
-      if (!newUser) throw new Error("User not found")
-
-      await supabase.from("user_roles").insert({
-        user_id: newUser.id,
-        role: "blood_bank",
-      })
-
-      await supabase.from("blood_banks").insert({
-        user_id: newUser.id,
-        name: bloodBankName,
-        address,
-        state_id: stateId,
-        city_id: cityId,
-        area_id: areaId || null,
-        zip_code: zipCode,
-        phone,
+      await registerAccount({
+        signUp,
         email,
-        operating_hours: operatingHours,
+        password,
+        name: bloodBankName,
+        role: "blood_bank",
+        details: {
+          address,
+          state_id: stateId,
+          city_id: cityId,
+          area_id: areaId || null,
+          zip_code: zipCode,
+          phone,
+          operating_hours: operatingHours,
+        },
       })
 
       setModalState({
         isOpen: true,
         title: "Success",
-        message: "Blood bank account created successfully",
+        message: "Blood bank account created. An admin needs to approve it before you can use it.",
         type: "success",
       })
 
-      setTimeout(() => navigate("/dashboard"), 1200)
+      setTimeout(() => {
+        window.location.href = "/dashboard"
+      }, 2500)
     } catch (err: any) {
       setModalState({
         isOpen: true,
@@ -239,7 +232,7 @@ const BloodBankSignup: React.FC = () => {
               <Input value={zipCode} onChange={(e) => setZipCode(e.target.value)} />
 
               <Label>Operating Hours</Label>
-              <Input value={operatingHours} onChange={(e) => setOperatingHours(e.target.value)} />
+              <OperatingHoursInput value={operatingHours} onChange={setOperatingHours} />
 
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? <Loader2 className="animate-spin" /> : "Create Account"}

@@ -8,6 +8,7 @@ import AdminDashboard from "@/components/dashboard/AdminDashboard"
 import BloodBankDashboard from "@/components/dashboard/BloodBankDashboard"
 import HospitalDashboard from "@/components/dashboard/HospitalDashboard"
 import DonorDashboard from "../../components/dashboard/DonorDashboard"
+import { Link } from "@/lib/next-router-compat"
 import { Loader2 } from "lucide-react"
 
 function DashboardContent() {
@@ -43,7 +44,8 @@ function DashboardContent() {
               Welcome to Blood Bond
             </h2>
             <p className="text-muted-foreground">
-              Your role is being configured. Please wait or contact support.
+              Your registration is not finished, or we could not load your account.{" "}
+              <Link to="/auth" className="text-primary underline">See what to do next</Link>.
             </p>
           </div>
         )

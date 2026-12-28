@@ -21,6 +21,7 @@ import {
   MessageCircle,
   Gift,
   History,
+  FileText,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -42,6 +43,7 @@ const navItems: NavItem[] = [
   { label: "Users", icon: Users, path: "/admin/users", roles: ["admin"] },
   { label: "Inquiries", icon: MessageCircle, path: "/admin/inquiries", roles: ["admin"] },
   { label: "Locations", icon: MapPin, path: "/admin/locations", roles: ["admin"] },
+  { label: "Blog", icon: FileText, path: "/admin/blog", roles: ["admin"] },
   { label: "Settings", icon: Settings, path: "/admin/settings", roles: ["admin", "blood_bank", "hospital"] },
   { label: "Donations", icon: Droplet, path: "/admin/user-donations", roles: ["admin"] },
   { label: "Reward Requests", icon: Droplet, path: "/admin/reward-requests", roles: ["admin"] },

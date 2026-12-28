@@ -7,6 +7,7 @@ import { useAuth } from "@/src/contexts/AuthContext"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Droplet, Loader2 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
@@ -18,7 +19,7 @@ const loginSchema = z.object({
 })
 
 const Auth: React.FC = () => {
-  const { signIn, user, role } = useAuth()
+  const { signIn, user, role, roleStatus } = useAuth()
   const navigate = useNavigate()
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
@@ -77,6 +78,21 @@ const Auth: React.FC = () => {
             <CardDescription>Sign in to your account</CardDescription>
           </CardHeader>
           <CardContent>
+            {user && roleStatus === "missing" && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertTitle>Your registration is not finished</AlertTitle>
+                <AlertDescription>
+                  You are logged in, but this account has no role yet. Register again below with the same email and
+                  password to finish.
+                </AlertDescription>
+              </Alert>
+            )}
+            {user && roleStatus === "error" && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertTitle>We could not load your account</AlertTitle>
+                <AlertDescription>Please refresh the page and try again.</AlertDescription>
+              </Alert>
+            )}
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="login-email">Email</Label>
@@ -113,6 +129,13 @@ const Auth: React.FC = () => {
             </form>
           </CardContent>
         </Card>
+
+        <p className="text-center text-sm text-muted-foreground mt-6">
+          New here? Register as a{" "}
+          <Link to="/signup/donor" className="text-primary underline">donor</Link>,{" "}
+          <Link to="/signup/hospital" className="text-primary underline">hospital</Link> or{" "}
+          <Link to="/signup/bloodbank" className="text-primary underline">blood bank</Link>.
+        </p>
 
         <p className="text-center text-sm text-muted-foreground mt-6">
           By continuing, you agree to our Terms of Service and Privacy Policy.

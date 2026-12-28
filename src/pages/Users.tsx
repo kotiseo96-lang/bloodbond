@@ -3,6 +3,7 @@
 import type React from "react"
 import { useState, useEffect } from "react"
 import { supabase } from "@/integrations/supabase/client"
+import AddAdminCard from "@/components/admin/AddAdminCard"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -20,6 +21,8 @@ const Users: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [roleFilter, setRoleFilter] = useState<string>("all")
+
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -53,7 +56,7 @@ const Users: React.FC = () => {
     }
 
     fetchUsers()
-  }, [])
+  }, [refreshKey])
 
   const getRoleBadgeColor = (role?: string) => {
     switch (role) {
@@ -76,6 +79,8 @@ const Users: React.FC = () => {
         return "Blood Bank"
       case "hospital":
         return "Hospital"
+      case "donor":
+        return "Donor"
       default:
         return "No Role"
     }
@@ -98,6 +103,8 @@ const Users: React.FC = () => {
           <h1 className="font-heading text-3xl font-bold text-foreground">Users</h1>
           <p className="text-muted-foreground mt-1">Manage all registered users and view their assigned roles</p>
         </div>
+
+        <AddAdminCard onAdded={() => setRefreshKey((key) => key + 1)} />
 
         <Card className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -123,6 +130,7 @@ const Users: React.FC = () => {
                 <option value="admin">Admin</option>
                 <option value="blood_bank">Blood Bank</option>
                 <option value="hospital">Hospital</option>
+                <option value="donor">Donor</option>
               </select>
             </div>
           </div>

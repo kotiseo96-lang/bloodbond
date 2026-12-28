@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
+import { OperatingHoursInput, formatOperatingHours } from "@/components/OperatingHoursInput"
 import { Loader2, Save, Building2, Edit2, X } from "lucide-react"
 
 const Settings: React.FC = () => {
@@ -127,6 +128,14 @@ const Settings: React.FC = () => {
       })
       return false
     }
+    if (role === "blood_bank" && !formData.operatingHours) {
+      toast({
+        title: "Validation Error",
+        description: "Please choose valid opening and closing times, or Open 24 hours",
+        variant: "destructive",
+      })
+      return false
+    }
     return true
   }
 
@@ -146,11 +155,25 @@ const Settings: React.FC = () => {
         return
       }
 
+      // The rest of the site reads the city and state names, so save them together with the IDs
+      const stateName = states.find((s) => s.id === formData.stateId)?.name
+      const cityName = selectedCities.find((c) => c.id === formData.cityId)?.name
+      if (!stateName || !cityName) {
+        toast({
+          title: "Error",
+          description: "Could not load the state and city. Please select them again.",
+          variant: "destructive",
+        })
+        return
+      }
+
       const updateData = {
         name: formData.name,
         email: formData.email,
         phone: formData.phone,
         address: formData.address,
+        state: stateName,
+        city: cityName,
         state_id: formData.stateId,
         city_id: formData.cityId,
         area_id: formData.areaId || null,
@@ -158,11 +181,14 @@ const Settings: React.FC = () => {
         operating_hours: role === "blood_bank" ? formData.operatingHours : null,
       }
 
+      let saved
       if (role === "hospital") {
-        await updateHospital(org.id, updateData)
+        saved = await updateHospital(org.id, updateData)
       } else if (role === "blood_bank") {
-        await updateBloodBank(org.id, updateData)
+        saved = await updateBloodBank(org.id, updateData)
       }
+      // The hooks show the error themselves and return nothing when a save fails
+      if (!saved) return
 
       setIsEditMode(false)
       toast({
@@ -253,7 +279,7 @@ const Settings: React.FC = () => {
                         {role === "blood_bank" && org.operating_hours && (
                           <tr className="hover:bg-muted/50">
                             <td className="py-3 px-4 font-medium text-muted-foreground">Operating Hours</td>
-                            <td className="py-3 px-4">{org.operating_hours}</td>
+                            <td className="py-3 px-4">{formatOperatingHours(org.operating_hours)}</td>
                           </tr>
                         )}
                       </tbody>
@@ -385,26 +411,22 @@ const Settings: React.FC = () => {
                     {/* Blood Bank Operating Hours */}
                     {role === "blood_bank" && (
                       <div className="border-t pt-4 space-y-4">
-                        <h3 className="font-medium text-sm">Operating Hours</h3>
-                        <div className="space-y-2">
-                          <Label htmlFor="hours">Hours *</Label>
-                          <Input
-                            id="hours"
-                            value={formData.operatingHours}
-                            onChange={(e) => handleInputChange("operatingHours", e.target.value)}
-                            placeholder="9 AM - 6 PM"
-                          />
-                        </div>
+                        <h3 className="font-medium text-sm">Operating Hours *</h3>
+                        <OperatingHoursInput
+                          value={formData.operatingHours}
+                          onChange={(value) => handleInputChange("operatingHours", value)}
+                        />
                       </div>
                     )}
 
                     {/* Action Buttons */}
                     <div className="border-t pt-6 flex gap-3">
-                      <Button onClick={handleSave} disabled={isLoading} className="flex-1 gap-2">
+                      <Button type="button" onClick={handleSave} disabled={isLoading} className="flex-1 gap-2">
                         {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         Save Changes
                       </Button>
                       <Button
+                        type="button"
                         onClick={() => setIsEditMode(false)}
                         variant="outline"
                         disabled={isLoading}

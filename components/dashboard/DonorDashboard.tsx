@@ -4,6 +4,7 @@ import React from "react"
 import { supabase } from "@/src/integrations/supabase/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import DonorInquiries from "@/components/dashboard/DonorInquiries"
 import { Droplet, Gift, Coins } from "lucide-react"
 import { useRouter } from "next/navigation"
 
@@ -129,6 +130,8 @@ const DonorDashboard: React.FC = () => {
         </Card>
 
       </div>
+
+      <DonorInquiries />
 
       {/* ACTION SECTION */}
       <Card>

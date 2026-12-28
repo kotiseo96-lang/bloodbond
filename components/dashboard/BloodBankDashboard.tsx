@@ -49,6 +49,20 @@ const BloodBankDashboard: React.FC = () => {
     setEditDialogOpen(false);
   };
 
+  if (myBloodBank && !myBloodBank.is_active) {
+    return (
+      <div className="text-center py-12">
+        <Building2 className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+        <h2 className="font-heading text-2xl font-bold text-foreground mb-2">
+          Waiting for Approval
+        </h2>
+        <p className="text-muted-foreground">
+          An admin needs to approve your blood bank before you can use this dashboard.
+        </p>
+      </div>
+    );
+  }
+
   if (!myBloodBank) {
     return (
       <div className="text-center py-12">

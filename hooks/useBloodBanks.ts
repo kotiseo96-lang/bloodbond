@@ -9,6 +9,7 @@ type BloodBankUpdate = Database["public"]["Tables"]["blood_banks"]["Update"];
 
 export const useBloodBanks = () => {
   const [bloodBanks, setBloodBanks] = useState<BloodBank[]>([]);
+  const [allBloodBanks, setAllBloodBanks] = useState<BloodBank[]>([]);
   const [myBloodBank, setMyBloodBank] = useState<BloodBank | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -21,12 +22,13 @@ export const useBloodBanks = () => {
       const { data, error } = await supabase
         .from("blood_banks")
         .select("*")
-        .eq("is_active", true)
         .order("name");
 
       if (error) throw error;
 
-      setBloodBanks(data || []);
+      // RLS returns inactive blood banks only to admins and to their owner
+      setAllBloodBanks(data || []);
+      setBloodBanks((data || []).filter((b) => b.is_active));
 
       if (user) {
         const userBank = data?.find((b) => b.user_id === user.id);
@@ -153,16 +155,36 @@ console.log("SAFE DATA:", safeData);
     }
   };
 
+  // ================= APPROVE / DEACTIVATE =================
+  const setBloodBankActive = async (id: string, isActive: boolean) => {
+    const { error } = await supabase
+      .from("blood_banks")
+      .update({ is_active: isActive })
+      .eq("id", id)
+      .select("id")
+      .single();
+
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    toast({ title: "Success", description: isActive ? "Blood bank approved" : "Blood bank deactivated" });
+    await fetchBloodBanks();
+  };
+
   useEffect(() => {
     fetchBloodBanks();
   }, [user]);
 
   return {
     bloodBanks,
+    allBloodBanks,
     myBloodBank,
     isLoading,
     createBloodBank,
     updateBloodBank,
+    setBloodBankActive,
     refetch: fetchBloodBanks,
   };
 };

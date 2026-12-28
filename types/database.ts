@@ -7,7 +7,8 @@ export type BloodGroup = "A+" | "A-" | "B+" | "B-" | "O+" | "O-" | "AB+" | "AB-"
 export type UrgencyLevel = "routine" | "urgent" | "emergency"
 
 export type InquiryStatus = "open" | "in_progress" | "resolved" | "closed"
-export type InquiryCategory = "general" | "technical" | "support" | "feedback" | "donor"
+export type InquiryCategory = "general" | "technical" | "support" | "feedback" | "donor" | "contact"
+export type InquiryApproval = "pending" | "approved" | "rejected"
 export type ContentSection = "home" | "hospitals" | "blood_banks"
 
 /* =======================
@@ -158,6 +159,9 @@ export interface Inquiry {
   message: string
   status: InquiryStatus
   priority: "low" | "medium" | "high"
+  donor_id?: string | null
+  approval_status: InquiryApproval
+  donors?: { name: string; blood_group: string; city: string | null; area: string | null } | null
   admin_response?: string | null
   responded_by?: string | null
   responded_at?: string | null
@@ -224,6 +228,7 @@ export const INQUIRY_CATEGORY_LABELS: Record<InquiryCategory, string> = {
   support: "Support",
   feedback: "Feedback",
   donor: "Donor",
+  contact: "Contact",
 }
 
 export const CONTENT_SECTIONS: ContentSection[] = ["home", "hospitals", "blood_banks"]
