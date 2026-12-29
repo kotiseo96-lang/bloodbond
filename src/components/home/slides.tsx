@@ -3,6 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { LEGAL_LINKS } from "@/src/components/site/LegalLinks"
 import BloodDrop from "./BloodDrop"
 import {
   BLOOD_GROUPS_ARE_SAMPLE_DATA,
@@ -334,7 +335,7 @@ function Order({ content }: SlideProps) {
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-[#ddd5d5] pt-3">
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
-          {FOOTER_LINKS.map((item) => (
+          {[...FOOTER_LINKS, ...LEGAL_LINKS].map((item) => (
             <Link key={item.href} href={item.href} className="inline-flex min-h-[44px] items-center text-base hover:opacity-80">
               {item.label}
             </Link>

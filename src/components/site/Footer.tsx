@@ -1,5 +1,6 @@
 import { Droplet } from "lucide-react"
 import Link from "next/link"
+import LegalLinks from "@/src/components/site/LegalLinks"
 
 export default function Footer() {
   return (
@@ -17,6 +18,8 @@ export default function Footer() {
           </p>
 
         </div>
+
+        <LegalLinks />
 
       </div>
     </footer>
