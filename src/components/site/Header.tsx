@@ -14,7 +14,7 @@ export default function Header() {
   };
 
   return (
-    <nav className="bg-white backdrop-blur-lg border-b border-border py-4">
+    <nav className="sticky top-0 z-50 bg-white backdrop-blur-lg border-b border-border py-4">
       <div className="container mx-auto px-4 h-10 flex items-center justify-between">
         {/* LOGO */}
         <Link href="/" onClick={handleLinkClick}>

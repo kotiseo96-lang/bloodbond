@@ -4,6 +4,7 @@ import React from "react"
 import { useState } from "react"
 import { useSearchParams, useNavigate } from "@/lib/next-router-compat"
 import Header from "@/src/components/site/Header"
+import Footer from "@/src/components/site/Footer"
 import BloodBankMap from "@/components/map/BloodBankMap"
 import { useBloodBanks } from "@/hooks/useBloodBanks"
 import { useBloodStock } from "@/hooks/useBloodStock"
@@ -230,7 +231,7 @@ export default function Page() {
   return (
     <>
     <Header />
-      <div className="max-w-6xl mx-auto mt-4 space-y-8">
+      <div className="max-w-6xl mx-auto mt-4 min-h-[calc(100svh-16rem)] space-y-8 pb-12">
         <h1 className="text-3xl font-bold">Search Blood Availability</h1>
 
         <Card className="p-4 flex gap-4">
@@ -487,6 +488,7 @@ export default function Page() {
           confirmText="OK"
         />
       </div>
+      <Footer />
     </>
   )
 }

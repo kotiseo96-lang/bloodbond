@@ -1,0 +1,130 @@
+/* Drops, ripples and lines share one cycle. Each drop's turn is 10% of it. */
+.drop {
+  animation: drop 24s ease-in-out infinite;
+}
+
+.ripple {
+  fill: none;
+  stroke: #ff3a42;
+  stroke-width: 1.8;
+  opacity: 0;
+  animation: ripple 24s ease-out infinite;
+}
+
+.line {
+  stroke: #ff3a42;
+  stroke-width: 1.4;
+  opacity: 0;
+  animation: line 24s linear infinite;
+}
+
+.light {
+  stroke: #ffb3ad;
+  stroke-width: 2.8;
+  stroke-dasharray: 10 200;
+  stroke-dashoffset: 11;
+  animation: light 24s linear infinite;
+}
+
+.horizon {
+  animation: horizon 5s ease-in-out infinite;
+}
+
+.heartbeat {
+  stroke-dasharray: 100 100;
+  animation: heartbeat 4.5s ease-in-out infinite;
+}
+
+@keyframes drop {
+  0% {
+    transform: scale(1);
+  }
+  4%,
+  10% {
+    transform: scale(2.2);
+  }
+  14%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ripple {
+  0%,
+  2% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.9;
+  }
+  12%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes line {
+  0% {
+    opacity: 0;
+  }
+  2%,
+  9% {
+    opacity: 0.55;
+  }
+  12%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes light {
+  0% {
+    stroke-dashoffset: 11;
+  }
+  7%,
+  100% {
+    stroke-dashoffset: -101;
+  }
+}
+
+@keyframes horizon {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes heartbeat {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  55%,
+  85% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop,
+  .ripple,
+  .line,
+  .light,
+  .horizon,
+  .heartbeat {
+    animation: none;
+  }
+
+  .line {
+    opacity: 0.2;
+  }
+}

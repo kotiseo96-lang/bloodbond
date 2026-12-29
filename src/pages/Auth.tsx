@@ -9,15 +9,19 @@ import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Droplet, Loader2 } from "lucide-react"
+import { Loader2, Lock, LogIn, Mail } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import LoginBackground from "@/src/components/auth/LoginBackground"
 import { z } from "zod"
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 })
+
+const FIELD_CLASS =
+  "h-12 border-red-500/40 bg-[#160507] pl-11 text-white placeholder:text-white/50 focus-visible:ring-red-500 focus-visible:ring-offset-0 autofill:shadow-[inset_0_0_0_1000px_#160507] autofill:[-webkit-text-fill-color:#fff]"
+const ALERT_CLASS = "mb-4 border-red-400/60 bg-red-950/60 text-red-100"
 
 const Auth: React.FC = () => {
   const { signIn, user, role, roleStatus } = useAuth()
@@ -71,80 +75,115 @@ const Auth: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-start justify-center p-8">
-      <div className="w-full max-w-md">
-        <Card className="border-border/50 shadow-xl">
-          <CardHeader className="text-center">
-            <CardTitle className="font-heading">Welcome Back</CardTitle>
-            <CardDescription>Sign in to your account</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {user && roleStatus === "missing" && (
-              <Alert variant="destructive" className="mb-4">
-                <AlertTitle>Your registration is not finished</AlertTitle>
-                <AlertDescription>
-                  You are logged in, but this account has no role yet. Register again below with the same email and
-                  password to finish.
-                </AlertDescription>
-              </Alert>
-            )}
-            {user && roleStatus === "error" && (
-              <Alert variant="destructive" className="mb-4">
-                <AlertTitle>We could not load your account</AlertTitle>
-                <AlertDescription>Please refresh the page and try again.</AlertDescription>
-              </Alert>
-            )}
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="login-email">Email</Label>
-                <Input
-                  id="login-email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="login-password">Password</Label>
-                  <Link to="/forgot-password" className="text-sm text-primary underline">Forgot password?</Link>
-                </div>
-                <PasswordInput
-                  id="login-password"
-                  placeholder="••••••••"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing in...
-                  </>
-                ) : (
-                  "Sign In"
-                )}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+    <main className="relative flex min-h-[calc(100svh-6rem)] items-center justify-center bg-[#050001] px-4 py-8 text-white lg:justify-end lg:px-[2.5vw]">
+      <LoginBackground />
 
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          New here? Register as a{" "}
-          <Link to="/signup/donor" className="text-primary underline">donor</Link>,{" "}
-          <Link to="/signup/hospital" className="text-primary underline">hospital</Link> or{" "}
-          <Link to="/signup/bloodbank" className="text-primary underline">blood bank</Link>.
+      <div className="relative w-full max-w-[400px] rounded-2xl border border-red-500/70 bg-[#0b0203]/90 p-6 shadow-[0_0_45px_rgba(255,20,32,0.35)] sm:p-8">
+        <div className="mb-6 text-center">
+          <Link to="/" aria-label="Blood Bond home" className="inline-block rounded-md">
+            <svg viewBox="0 0 80 104" aria-hidden="true" className="mx-auto h-24 drop-shadow-[0_0_16px_rgba(255,30,40,0.7)]">
+              <defs>
+                <radialGradient id="login-logo-drop" cx=".36" cy=".6" r=".7">
+                  <stop offset="0" stopColor="#ff3b3f" />
+                  <stop offset=".5" stopColor="#d30d18" />
+                  <stop offset="1" stopColor="#6d040c" />
+                </radialGradient>
+              </defs>
+              <path d="M40 2C44 22 76 42 76 68A36 34 0 0 1 4 68C4 42 36 22 40 2Z" fill="url(#login-logo-drop)" />
+              <path d="M40 88C28 79 20 72 20 63C20 52 34 49 40 59C46 49 60 52 60 63C60 72 52 79 40 88Z" fill="#fff" />
+              <path d="M22 68H33L36 60L41 76L45 65L47 68H58" fill="none" stroke="#d30d18" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+          <h1 className="mt-2 text-3xl font-bold uppercase">
+            <span className="text-[#ff2a33]">Blood</span> Bond
+          </h1>
+          <p className="mt-1 text-sm text-white/80">Donate • Save • Share Life</p>
+        </div>
+
+        {user && roleStatus === "missing" && (
+          <Alert variant="destructive" className={ALERT_CLASS}>
+            <AlertTitle>Your registration is not finished</AlertTitle>
+            <AlertDescription>
+              You are logged in, but this account has no role yet. Register again below with the same email and
+              password to finish.
+            </AlertDescription>
+          </Alert>
+        )}
+        {user && roleStatus === "error" && (
+          <Alert variant="destructive" className={ALERT_CLASS}>
+            <AlertTitle>We could not load your account</AlertTitle>
+            <AlertDescription>Please refresh the page and try again.</AlertDescription>
+          </Alert>
+        )}
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <Label htmlFor="login-email" className="sr-only">Email</Label>
+            <div className="relative">
+              <Input
+                id="login-email"
+                type="email"
+                placeholder="Email"
+                className={FIELD_CLASS}
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                required
+              />
+              <Mail aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-white/80" />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="login-password" className="sr-only">Password</Label>
+            <div className="relative [&_button]:text-white/70 [&_button:hover]:text-white">
+              <PasswordInput
+                id="login-password"
+                placeholder="Password"
+                className={FIELD_CLASS}
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                required
+              />
+              <Lock aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-white/80" />
+            </div>
+          </div>
+          <Button
+            type="submit"
+            className="h-12 w-full bg-[#dc0c18] text-base font-semibold text-white hover:bg-[#b80a14]"
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Logging in...
+              </>
+            ) : (
+              <>
+                Login
+                <LogIn aria-hidden="true" className="ml-2 h-4 w-4" />
+              </>
+            )}
+          </Button>
+        </form>
+
+        <p className="mt-4 text-center text-sm">
+          <Link to="/forgot-password" className="text-white/90 underline underline-offset-4 hover:text-white">
+            Forgot password?
+          </Link>
         </p>
 
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          By continuing, you agree to our Terms of Service and Privacy Policy.
-        </p>
+        <div className="mt-5 border-t border-red-500/30 pt-5 text-center text-sm text-white/80">
+          <p>
+            New here? Register as a{" "}
+            <Link to="/signup/donor" className="text-red-300 underline underline-offset-4">donor</Link>,{" "}
+            <Link to="/signup/hospital" className="text-red-300 underline underline-offset-4">hospital</Link> or{" "}
+            <Link to="/signup/bloodbank" className="text-red-300 underline underline-offset-4">blood bank</Link>.
+          </p>
+          <p className="mt-4 text-xs text-white/60">
+            By continuing, you agree to our Terms of Service and Privacy Policy.
+          </p>
+        </div>
       </div>
-    </div>
+    </main>
   )
 }
 
