@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { getSlides, type HomeContent } from "./slides"
 import Header from "@/src/components/site/Header"
 import SlideDots from "@/src/components/home/SlideDots"
+import BackToTopButton from "@/src/components/site/BackToTopButton"
 
 const MENU_LINKS = [
   { href: "/search", label: "Find blood" },
@@ -199,6 +200,7 @@ export default function HomeSlides({ content }: { content: HomeContent }) {
             <Content content={content} />
           </section>
         ))}
+        <BackToTopButton show={active > 0} onClick={() => goTo(0)} />
       </main>
       <SlideDots names={slides.map((slide) => slide.name)} active={active} onSelect={goTo} />
     </div>
