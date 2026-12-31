@@ -28,6 +28,9 @@ export default function Header() {
 
         {/* DESKTOP ACTIONS */}
         <div className="hidden lg:flex items-center gap-1 xl:gap-3">
+        <Link href="/">
+            <Button variant="ghost">Home</Button>
+          </Link>
         <Link href="/about">
             <Button variant="ghost">About</Button>
           </Link>
@@ -64,6 +67,11 @@ export default function Header() {
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-64">
               <div className="flex flex-col p-4 gap-3 mt-16">
+                <Link href="/" onClick={handleLinkClick}>
+                  <Button variant="ghost" className="w-full justify-start">
+                    Home
+                  </Button>
+                </Link>
                 <Link href="/auth" onClick={handleLinkClick}>
                   <Button variant="ghost" className="w-full justify-start">
                     Login

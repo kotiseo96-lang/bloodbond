@@ -18,6 +18,9 @@ import { OperatingHoursInput } from "@/components/OperatingHoursInput"
 
 /* ---------------- VALIDATION ---------------- */
 
+const CERTIFICATE_TYPES = ["image/jpeg", "image/png", "image/webp"]
+const CERTIFICATE_MAX_BYTES = 5 * 1024 * 1024
+
 const bloodBankSignupSchema = z.object({
   bloodBankName: z.string().min(2, "Blood bank name must be at least 2 characters"),
   email: z.string().email("Invalid email address"),
@@ -31,6 +34,11 @@ const bloodBankSignupSchema = z.object({
   operatingHours: z.string().min(1, "Please choose valid opening and closing times, or Open 24 hours"),
   stateId: z.string().min(1, "Please select State"),
   cityId: z.string().min(1, "Please select City"),
+  licenseNumber: z.string().trim().min(3, "Please enter the licence number").max(100, "The licence number is too long"),
+  licenseCertificate: z
+    .custom<File>((file) => file instanceof File, "Please upload the licence certificate image")
+    .refine((file) => CERTIFICATE_TYPES.includes(file.type), "The certificate must be a JPG, PNG or WebP image")
+    .refine((file) => file.size <= CERTIFICATE_MAX_BYTES, "The certificate image must be smaller than 5 MB"),
 })
 
 /* ---------------- COMPONENT ---------------- */
@@ -49,6 +57,9 @@ const BloodBankSignup: React.FC = () => {
   const [zipCode, setZipCode] = useState("")
   const [phone, setPhone] = useState("")
   const [operatingHours, setOperatingHours] = useState("")
+
+  const [licenseNumber, setLicenseNumber] = useState("")
+  const [licenseCertificate, setLicenseCertificate] = useState<File | null>(null)
 
   const [stateId, setStateId] = useState("")
   const [cityId, setCityId] = useState("")
@@ -81,6 +92,8 @@ const BloodBankSignup: React.FC = () => {
       operatingHours,
       stateId,
       cityId,
+      licenseNumber,
+      licenseCertificate,
     })
 
     if (!validation.success) {
@@ -109,7 +122,9 @@ const BloodBankSignup: React.FC = () => {
           zip_code: zipCode,
           phone,
           operating_hours: operatingHours,
+          license_number: licenseNumber,
         },
+        licenseCertificate: validation.data.licenseCertificate,
       })
 
       setModalState({
@@ -146,8 +161,8 @@ const BloodBankSignup: React.FC = () => {
           </div>
           <Link to="/">
           <div>
-            <h1 className="text-3xl font-bold">Blood Bond</h1>
-            <p className="text-sm text-muted-foreground">Blood Bank Registration</p>
+            <h1 className="text-3xl font-bold text-white">Blood Bond</h1>
+            <p className="text-sm text-white/80">Blood Bank Registration</p>
           </div>
           </Link>
         </div>
@@ -235,6 +250,20 @@ const BloodBankSignup: React.FC = () => {
               <Label>Operating Hours</Label>
               <OperatingHoursInput value={operatingHours} onChange={setOperatingHours} />
 
+              <Label htmlFor="license-number">Blood Bank Licence Number</Label>
+              <Input id="license-number" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} />
+
+              <Label htmlFor="license-certificate">Licence Certificate Image</Label>
+              <Input
+                id="license-certificate"
+                type="file"
+                accept={CERTIFICATE_TYPES.join(",")}
+                onChange={(e) => setLicenseCertificate(e.target.files?.[0] ?? null)}
+              />
+              <p className="text-xs text-muted-foreground">
+                JPG, PNG or WebP, up to 5 MB. Only the Blood Bond admin can see it.
+              </p>
+
               <Button type="submit" disabled={isLoading} className="w-full">
                 {isLoading ? <Loader2 className="animate-spin" /> : "Create Account"}
               </Button>
@@ -242,9 +271,9 @@ const BloodBankSignup: React.FC = () => {
           </CardContent>
         </Card>
         <div className="mt-6 text-center">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-white/80">
                 Already have an account?{" "}
-                <Button variant="link" className="p-0" onClick={() => navigate("/auth")}>
+                <Button variant="link" className="p-0 text-white underline" onClick={() => navigate("/auth")}>
                   Login here
                 </Button>
               </p>

@@ -95,6 +95,16 @@ export const PAGE_DEFAULTS = {
       image: "/become-a-donor.jpeg",
       alt: "A donor giving blood in a clinic",
     },
+    donors: {
+      heading: "Why register as a donor?",
+      text: "When a family needs blood, finding a donor should not be the hard part. Register today, so you can be found when someone needs your blood group.",
+      items: [
+        { title: "Be there when it matters", text: "People looking for your blood group in your area can send you an enquiry." },
+        { title: "Your details stay private", text: "Your name, phone number and email are not shown on the public donor list." },
+        { title: "Enquiries are checked", text: "Our team reviews each enquiry before it reaches you." },
+        { title: "You decide", text: "Registering is not a promise to donate. You choose which enquiries to answer." },
+      ],
+    },
     network: {
       heading: "A blood network for India",
       items: [
@@ -109,10 +119,10 @@ export const PAGE_DEFAULTS = {
     history: {
       heading: "Centuries of discovery behind every unit",
       items: [
-        { year: "1658", text: "Jan Swammerdam observed red blood cells using a microscope." },
-        { year: "1818", text: "James Blundell performed an early successful human-to-human blood transfusion." },
-        { year: "1901", text: "Karl Landsteiner discovered the ABO blood groups." },
-        { year: "1940", text: "Landsteiner and Alexander Wiener identified the Rh blood group factor." },
+        { year: "1658", text: "Jan Swammerdam observed red blood cells using a microscope.", image: "", alt: "" },
+        { year: "1818", text: "James Blundell performed an early successful human-to-human blood transfusion.", image: "", alt: "" },
+        { year: "1901", text: "Karl Landsteiner discovered the ABO blood groups.", image: "", alt: "" },
+        { year: "1940", text: "Landsteiner and Alexander Wiener identified the Rh blood group factor.", image: "", alt: "" },
       ],
     },
     order: {
@@ -234,6 +244,15 @@ export const PAGE_FORMS: Record<PageKey, PageForm> = {
         ],
       },
       {
+        key: "donors",
+        label: "Why register as a donor",
+        fields: [
+          heading,
+          text,
+          { key: "items", label: "Reasons", type: "list", itemName: "reason", maxItems: 6, fields: titleAndText },
+        ],
+      },
+      {
         key: "network",
         label: "The network",
         hint: "The blood group boxes on this slide still show sample data and cannot be edited here.",
@@ -263,6 +282,8 @@ export const PAGE_FORMS: Record<PageKey, PageForm> = {
             fields: [
               { key: "year", label: "Year", type: "text", max: 10 },
               { key: "text", label: "Text", type: "textarea", max: 200 },
+              { key: "image", label: "Photo (optional)", type: "image", optional: true },
+              { key: "alt", label: "Photo description, for blind visitors (optional)", type: "text", max: 200, optional: true },
             ],
           },
         ],

@@ -387,11 +387,11 @@ const DonorSignup: React.FC = () => {
       </div>
 
       <div className="mt-6 text-center space-y-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-white/80">
           Already a Donor?{" "}
           <Button
             variant="link"
-            className="p-0"
+            className="p-0 text-white underline"
             onClick={() => navigate("/auth")}
           >
             Go to login

@@ -1,14 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type TouchEvent, type WheelEvent } from "react"
-import Image from "next/image"
 import Link from "next/link"
-import { Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { getSlides, type HomeContent } from "./slides"
 import Header from "@/src/components/site/Header"
-import SlideDots from "@/src/components/home/SlideDots"
 import BackToTopButton from "@/src/components/site/BackToTopButton"
+import SlideDots from "./SlideDots"
+import { getSlides, type HomeContent } from "./slides"
 
 const MENU_LINKS = [
   { href: "/search", label: "Find blood" },
@@ -22,7 +20,7 @@ const MENU_LINKS = [
   { href: "/auth", label: "Log in" },
 ]
 
-const SLIDE_MS = 900
+const SLIDE_MS = 450
 // Slightly longer than the slide transition, so one gesture never moves two slides.
 const LOCK_MS = SLIDE_MS + 50
 const SWIPE_PX = 45
@@ -121,43 +119,12 @@ export default function HomeSlides({ content }: { content: HomeContent }) {
       onWheel={onWheel}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
+      // Home and the logos link to this same page, so they go back to the first slide
+      onClick={(event) => {
+        if ((event.target as Element).closest('a[href="/"]')) goTo(0)
+      }}
     >
       <Header />
-      {/* <header className="relative z-30 grid h-[72px] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-[#ebe5e5] bg-white px-[clamp(20px,4vw,56px)]">
-        <button
-          type="button"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-expanded={menuOpen}
-          aria-controls="home-menu"
-          className="inline-flex min-h-[44px] items-center gap-2.5 justify-self-start text-base font-semibold"
-        >
-          {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-          {menuOpen ? "Close" : "Menu"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMenuOpen(false)
-            goTo(0)
-          }}
-          aria-label="Blood Bond, back to the first slide"
-        >
-          <Image
-            src="/Blood-Bond-Logo.png"
-            alt=""
-            width={190}
-            height={69}
-            priority
-            className="h-auto w-[clamp(132px,14vw,185px)]"
-          />
-        </button>
-        <Link
-          href="/search"
-          className="inline-flex min-h-[44px] items-center justify-self-end whitespace-nowrap text-base font-semibold text-[#b3121d] hover:opacity-80"
-        >
-          Find blood
-        </Link>
-      </header> */}
 
       <nav
         id="home-menu"

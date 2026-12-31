@@ -8,7 +8,6 @@ import Footer from "@/src/components/site/Footer"
 import BloodBankMap from "@/components/map/BloodBankMap"
 import { useBloodBanks } from "@/hooks/useBloodBanks"
 import { useBloodStock } from "@/hooks/useBloodStock"
-import { useHospitals } from "@/hooks/useHospitals"
 import { useAuth } from "@/src/contexts/AuthContext"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -31,11 +30,11 @@ export default function Page() {
 
   const { bloodBanks } = useBloodBanks()
   const { stock } = useBloodStock()
-  const { myHospital } = useHospitals()
   const { user, role } = useAuth()
 
-  const isGuest = !user || !role
-  const isHospital = !isGuest && role === "hospital"
+  // Only hospitals order from their account. Everyone else orders as a guest, with a name and phone.
+  const isHospital = !!user && role === "hospital"
+  const isGuest = !isHospital
 
   console.log("[v0] Blood banks loaded:", bloodBanks.length, "Stock items:", stock.length)
   console.log("[v0] Is guest:", isGuest, "User:", user?.id)
@@ -52,7 +51,6 @@ export default function Page() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [guestError, setGuestError] = useState<string | null>(null)
 
-  const [guestId, setGuestId] = useState<string | null>(null)
   const [guestName, setGuestName] = useState("")
   const [guestPhone, setGuestPhone] = useState("")
 
@@ -65,6 +63,7 @@ export default function Page() {
 
   const [prescriptionFile, setPrescriptionFile] = useState<File | null>(null)
   const [stepError, setStepError] = useState<string | null>(null)
+  const [orderError, setOrderError] = useState<string | null>(null)
   const [step, setStep] = useState(1)
 
   const [modalState, setModalState] = useState<{
@@ -111,98 +110,64 @@ export default function Page() {
   const handleSelectBank = (bank: BloodBank) => {
     setSelectedBank(bank)
     setStep(isGuest ? 1 : 2)
+    setOrderError(null)
     setOrderDialogOpen(true)
   }
 
   const handlePlaceOrder = async () => {
     if (!patientName || !patientAge || !patientGender || !doctorName || !doctorRegNo || !prescriptionFile) {
-      setModalState({
-        isOpen: true,
-        title: "Missing Information",
-        message: "Patient details, doctor details and prescription are required",
-        type: "error",
-      })
+      setOrderError("Patient details, doctor details and prescription are required")
       return
     }
 
     if (!selectedBank) return
 
-    if (isGuest) {
-      if (!guestName.trim() || !guestPhone.trim()) {
-        setGuestError("Name and phone number are required")
-        return
-      }
-    }
-    setGuestError(null)
+    setOrderError(null)
     setIsSubmitting(true)
 
     try {
-      let prescriptionImageUrl: string | null = null
+      const prescriptionImageUrl = await uploadToCloudinary(prescriptionFile)
 
-      if (prescriptionFile) {
-        prescriptionImageUrl = await uploadToCloudinary(prescriptionFile)
-      }
-      let currentGuestId = guestId
-
-      if (isGuest && !currentGuestId) {
-        const { data: guest, error } = await supabase
-          .from("guests")
-          .insert({
-            name: guestName.trim(),
-            phone: guestPhone.trim(),
-          })
-          .select()
-          .single()
-
-        if (error) throw error
-
-        currentGuestId = guest.id
-        setGuestId(guest.id)
-      }
-
-      const payload: any = {
-        blood_bank_id: selectedBank.id,
-        blood_group: orderBloodGroup,
-        units_requested: Number.parseInt(orderUnits, 10),
-        urgency: orderUrgency,
-        notes: orderNotes || null,
-
-        patient_name: patientName || null,
-        patient_age: patientAge || null,
-        patient_gender: patientGender || null,
-
-        doctor_name: doctorName || null,
-        doctor_registration_number: doctorRegNo || null,
-
-        prescription_image_url: prescriptionImageUrl,
-      }
-
-      if (isGuest) {
-        payload.guest_id = currentGuestId
-      } else if (isHospital) {
-        payload.hospital_id = myHospital!.id
-      }
-
-      const { error } = await supabase.from("orders").insert(payload)
+      // The database checks the details, the stock and the account, then saves the order
+      const { data: orderId, error } = await (supabase as any).rpc("place_order", {
+        p_order: {
+          blood_bank_id: selectedBank.id,
+          blood_group: orderBloodGroup,
+          units_requested: Number.parseInt(orderUnits, 10),
+          urgency: orderUrgency,
+          notes: orderNotes,
+          patient_name: patientName,
+          patient_age: patientAge,
+          patient_gender: patientGender,
+          doctor_name: doctorName,
+          doctor_registration_number: doctorRegNo,
+          prescription_image_url: prescriptionImageUrl,
+          guest_name: guestName,
+          guest_phone: guestPhone,
+        },
+      })
       if (error) throw error
 
+      // The order window covers the message below, so it has to close first
+      setOrderDialogOpen(false)
+      setOrderUnits("1")
+      setOrderNotes("")
+      setPatientName("")
+      setPatientAge("")
+      setPatientGender("")
+      setDoctorName("")
+      setDoctorRegNo("")
+      setPrescriptionFile(null)
       setModalState({
         isOpen: true,
-        title: "Success",
-        message: "Order placed successfully!",
+        title: "Order placed",
+        message: `Your order number is #${String(orderId).slice(0, 6)}. ${
+          isGuest
+            ? "Please note it down. The blood bank has your phone number to contact you."
+            : "You can follow it on your Orders page."
+        }`,
         type: "success",
         onConfirm: () => {
-          setOrderDialogOpen(false)
-          setOrderUnits("1")
-          setOrderNotes("")
-          setPatientName("")
-          setPatientAge("")
-          setPatientGender("")
-          setDoctorName("")
-          setDoctorRegNo("")
-          setPrescriptionFile(null)
-          setStep(1)
-
           if (isGuest) {
             navigate("/")
           } else if (isHospital) {
@@ -212,12 +177,7 @@ export default function Page() {
       })
     } catch (err: any) {
       console.error("ORDER ERROR:", err)
-      setModalState({
-        isOpen: true,
-        title: "Error",
-        message: err.message || "Failed to place order",
-        type: "error",
-      })
+      setOrderError(err.message || "Failed to place order")
     } finally {
       setIsSubmitting(false)
     }
@@ -326,6 +286,10 @@ export default function Page() {
                       setGuestError("Name and phone are required")
                       return
                     }
+                    if (!/^\+?\d{10,15}$/.test(guestPhone.replace(/[\s-]/g, ""))) {
+                      setGuestError("Please enter a valid phone number, digits only")
+                      return
+                    }
                     setGuestError(null)
                     setStep(2)
                   }}
@@ -384,9 +348,11 @@ export default function Page() {
                 </div>
 
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={() => setStep(1)}>
-                    Back
-                  </Button>
+                  {isGuest && (
+                    <Button variant="outline" onClick={() => setStep(1)}>
+                      Back
+                    </Button>
+                  )}
                   {stepError && <p className="text-sm text-red-500">{stepError}</p>}
                   <Button
                     className="flex-1"
@@ -464,6 +430,8 @@ export default function Page() {
 
                 <Label>Notes</Label>
                 <Textarea value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} />
+
+                {orderError && <p role="alert" className="text-sm text-red-500">{orderError}</p>}
 
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => setStep(2)}>

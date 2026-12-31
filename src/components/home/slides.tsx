@@ -3,8 +3,9 @@ import Image from "next/image"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { LEGAL_LINKS } from "@/src/components/site/LegalLinks"
+import Footer from "@/src/components/site/Footer"
 import BloodDrop from "./BloodDrop"
+import BloodFlow from "./BloodFlow"
 import {
   BLOOD_GROUPS_ARE_SAMPLE_DATA,
   PLACEHOLDER_BLOOD_GROUPS,
@@ -62,8 +63,9 @@ function TextLink({ href, label, children }: { href: string; label?: string; chi
 function Welcome({ content }: SlideProps) {
   const { welcome } = content
   return (
-    <Panel className="bg-[#22040a] text-white">
-      <div className="grid items-center gap-6 md:grid-cols-2 md:gap-[clamp(32px,6vw,96px)]">
+    <Panel className="relative bg-[#22040a] text-white">
+      <BloodFlow />
+      <div className="relative grid items-center gap-6 md:grid-cols-2 md:gap-[clamp(32px,6vw,96px)]">
         <div className="flex flex-col gap-[clamp(18px,3vh,28px)]">
           <h1 className="text-balance font-heading text-[clamp(42px,min(5.7vw,12vh),96px)] font-semibold leading-[0.98] tracking-[-0.035em]">
             {welcome.heading}
@@ -231,6 +233,33 @@ function Donate({ content }: SlideProps) {
   )
 }
 
+function WhyRegister({ content }: SlideProps) {
+  const { donors } = content
+  return (
+    <Panel className="bg-white">
+      <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-[clamp(32px,6vw,96px)]">
+        <div className="flex flex-col items-start gap-[clamp(18px,3vh,28px)]">
+          <h2 className={HEADING}>{donors.heading}</h2>
+          <p className={cn("max-w-[52ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed", MUTED)}>
+            {donors.text}
+          </p>
+          <PillLink href="/signup/donor" className="border-[#b3121d] bg-[#b3121d] text-white">
+            Register as a donor
+          </PillLink>
+        </div>
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          {donors.items.map((reason, index) => (
+            <li key={index} className={cn("flex flex-col gap-1.5 py-[clamp(12px,2.4vh,24px)]", RULE)}>
+              <h3 className="font-heading text-[clamp(20px,1.9vw,27px)] font-semibold leading-tight">{reason.title}</h3>
+              <p className={cn("text-[17px] leading-normal", MUTED)}>{reason.text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Panel>
+  )
+}
+
 function Network({ content }: SlideProps) {
   const { network } = content
   return (
@@ -294,6 +323,15 @@ function History({ content }: SlideProps) {
               {event.year}
             </strong>
             <p className="max-w-[30ch] text-[clamp(16px,1.3vw,19px)] leading-normal text-[#e9d5d6]">{event.text}</p>
+            {event.image && (
+              <Image
+                src={event.image}
+                alt={event.alt}
+                width={400}
+                height={300}
+                className="mt-2 h-[160px] w-full rounded object-cover md:mt-auto md:h-[min(30vh,280px)]"
+              />
+            )}
           </li>
         ))}
       </ol>
@@ -301,49 +339,33 @@ function History({ content }: SlideProps) {
   )
 }
 
-const FOOTER_LINKS = [
-  { href: "/about", label: "About" },
-  { href: "/careers", label: "Careers" },
-  { href: "/camps", label: "Donation camps" },
-  { href: "/contact", label: "Contact" },
-  { href: "/donors", label: "Donors" },
-  { href: "/auth", label: "Log in" },
-]
-
 function Order({ content }: SlideProps) {
   const { order } = content
   return (
-    <Panel className="bg-white">
-      <div className="grid flex-1 content-center items-center gap-8 lg:grid-cols-2 lg:gap-[clamp(32px,6vw,96px)]">
-        <div className="flex flex-col items-start gap-[clamp(18px,3vh,28px)]">
-          <h2 className={HEADING}>{order.heading}</h2>
-          <p className={cn("max-w-[52ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed", MUTED)}>
-            {order.text}
-          </p>
-          <PillLink href="/search" className="border-[#b3121d] bg-[#b3121d] text-white">
-            Guest order
-          </PillLink>
+    <div className="flex min-h-full flex-col">
+      <Panel className="flex-1 bg-white">
+        <div className="grid flex-1 content-center items-center gap-8 lg:grid-cols-2 lg:gap-[clamp(32px,6vw,96px)]">
+          <div className="flex flex-col items-start gap-[clamp(18px,3vh,28px)]">
+            <h2 className={HEADING}>{order.heading}</h2>
+            <p className={cn("max-w-[52ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed", MUTED)}>
+              {order.text}
+            </p>
+            <PillLink href="/search" className="border-[#b3121d] bg-[#b3121d] text-white">
+              Guest order
+            </PillLink>
+          </div>
+          <ul className="grid grid-cols-2 gap-x-8">
+            {order.items.map((detail, index) => (
+              <li key={index} className={cn("flex flex-col gap-1 py-[clamp(10px,2vh,22px)]", RULE)}>
+                <strong className="font-heading text-xl font-semibold">{detail.title}</strong>
+                <span className={cn("text-base leading-normal", MUTED)}>{detail.text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="grid grid-cols-2 gap-x-8">
-          {order.items.map((detail, index) => (
-            <li key={index} className={cn("flex flex-col gap-1 py-[clamp(10px,2vh,22px)]", RULE)}>
-              <strong className="font-heading text-xl font-semibold">{detail.title}</strong>
-              <span className={cn("text-base leading-normal", MUTED)}>{detail.text}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <footer className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-t border-[#ddd5d5] pt-3">
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
-          {[...FOOTER_LINKS, ...LEGAL_LINKS].map((item) => (
-            <Link key={item.href} href={item.href} className="inline-flex min-h-[44px] items-center text-base hover:opacity-80">
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <p className={cn("text-[15px]", MUTED)}>© {new Date().getFullYear()} Blood Bond</p>
-      </footer>
-    </Panel>
+      </Panel>
+      <Footer />
+    </div>
   )
 }
 
@@ -356,6 +378,7 @@ const SLIDES: Slide[] = [
   { name: "How it works", Content: HowItWorks },
   { name: "Who it is for", Content: Audiences },
   { name: "Donate", Content: Donate },
+  { name: "Why register as a donor", Content: WhyRegister },
   { name: "The network", Content: Network },
   { name: "History", Content: History },
   { name: "Guest order", Content: Order },

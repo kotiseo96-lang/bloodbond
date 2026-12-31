@@ -1,0 +1,114 @@
+/* One cycle: a small drop falls, lands in the big drop, and the big drop swells and sends out a ripple. */
+.falling {
+  opacity: 0;
+  animation: fall 3.2s cubic-bezier(0.55, 0, 0.9, 0.5) infinite;
+}
+
+.body {
+  transform-box: view-box;
+  transform-origin: 50% 90%;
+  animation: swell 3.2s ease-out infinite;
+}
+
+.ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ripple 3.2s ease-out infinite;
+}
+
+/* Each wave path repeats exactly after the distance it moves, so it loops without a jump */
+.waveBack,
+.waveFront {
+  animation: wave 9s linear infinite;
+}
+
+.flowBack,
+.flowFront {
+  animation: flow 26s linear infinite;
+}
+
+.waveFront {
+  animation-duration: 6s;
+  animation-direction: reverse;
+}
+
+.flowFront {
+  animation-duration: 17s;
+  animation-direction: reverse;
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-85px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  36% {
+    transform: translateY(70px);
+    opacity: 1;
+  }
+  38%,
+  100% {
+    transform: translateY(80px);
+    opacity: 0;
+  }
+}
+
+@keyframes swell {
+  0%,
+  35% {
+    transform: scale(1);
+  }
+  43% {
+    transform: scale(1.045, 0.965);
+  }
+  54% {
+    transform: scale(0.985, 1.02);
+  }
+  66%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ripple {
+  0%,
+  38% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  44% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes wave {
+  to {
+    transform: translateX(-600px);
+  }
+}
+
+@keyframes flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .falling,
+  .body,
+  .ripple,
+  .waveBack,
+  .waveFront,
+  .flowBack,
+  .flowFront {
+    animation: none;
+  }
+}

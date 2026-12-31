@@ -1,12 +1,15 @@
 "use client"
 
 import type React from "react"
+import { useState } from "react"
 import { useAuth } from "@/src/contexts/AuthContext"
 import { useBloodBanks } from "@/hooks/useBloodBanks"
 import { useBloodStock } from "@/hooks/useBloodStock"
+import { useBloodBankLicenses } from "@/hooks/useBloodBankLicenses"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Building2, Phone, MapPin, Mail, CheckCircle, XCircle, Lock } from "lucide-react"
 import { format } from "date-fns"
@@ -15,6 +18,8 @@ const BloodBanks: React.FC = () => {
   const { role } = useAuth()
   const { bloodBanks, allBloodBanks, isLoading, setBloodBankActive } = useBloodBanks()
   const { stock } = useBloodStock()
+  const { licenses, licensesError, getCertificateUrl } = useBloodBankLicenses(role === "admin")
+  const [certificate, setCertificate] = useState<{ bankName: string; number: string; url?: string; error?: string } | null>(null)
 
   if (role === "hospital") {
     return (
@@ -82,6 +87,15 @@ const BloodBanks: React.FC = () => {
     return stock.filter((s) => s.blood_bank_id === bankId).reduce((sum, s) => sum + s.units_available, 0)
   }
 
+  const showCertificate = async (bankId: string, bankName: string) => {
+    const license = licenses[bankId]
+    const details = { bankName, number: license.license_number }
+    setCertificate(details)
+    const { url, error } = await getCertificateUrl(license.certificate_path)
+    // Keep the result only if this window is still open
+    setCertificate((current) => (current?.bankName === bankName ? { ...details, url, error } : current))
+  }
+
   return (
       <div className="space-y-8">
         {/* Header */}
@@ -98,6 +112,7 @@ const BloodBanks: React.FC = () => {
                 <TableHead>Blood Bank</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Contact</TableHead>
+                <TableHead>Licence</TableHead>
                 <TableHead>Stock</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Joined</TableHead>
@@ -139,6 +154,20 @@ const BloodBanks: React.FC = () => {
                       </div>
                     </TableCell>
                     <TableCell>
+                      {licenses[bank.id] ? (
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-foreground">{licenses[bank.id].license_number}</p>
+                          <Button size="sm" variant="outline" onClick={() => showCertificate(bank.id, bank.name)}>
+                            View certificate
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">
+                          {licensesError ? "Could not load" : "Not provided"}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
                       <Badge variant="secondary">{getTotalStock(bank.id)} units</Badge>
                     </TableCell>
                     <TableCell>
@@ -170,7 +199,7 @@ const BloodBanks: React.FC = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-12">
+                  <TableCell colSpan={8} className="text-center py-12">
                     <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <p className="text-muted-foreground">No blood banks registered yet</p>
                   </TableCell>
@@ -179,6 +208,28 @@ const BloodBanks: React.FC = () => {
             </TableBody>
           </Table>
         </Card>
+
+        <Dialog open={!!certificate} onOpenChange={(open) => !open && setCertificate(null)}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{certificate?.bankName}</DialogTitle>
+              <DialogDescription>Licence number: {certificate?.number}</DialogDescription>
+            </DialogHeader>
+            {certificate?.error ? (
+              <p className="text-sm text-destructive">{certificate.error}</p>
+            ) : certificate?.url ? (
+              <a href={certificate.url} target="_blank" rel="noreferrer">
+                <img
+                  src={certificate.url}
+                  alt={`Licence certificate of ${certificate.bankName}`}
+                  className="mx-auto max-h-[70vh] w-auto max-w-full"
+                />
+              </a>
+            ) : (
+              <p className="text-sm text-muted-foreground">Loading certificate...</p>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
   )
 }

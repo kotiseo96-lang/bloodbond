@@ -27,6 +27,8 @@ import {
   PanelsTopLeft,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useNotifications } from "@/hooks/useNotifications"
+import NotificationBell from "@/components/layout/NotificationBell"
 
 interface NavItem {
   label: string
@@ -69,6 +71,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideNavigat
   const navigate = useNavigate()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const notifications = useNotifications(user?.id)
 
   const filteredNavItems = navItems.filter((item) => role && item.roles.includes(role))
 
@@ -257,6 +260,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideNavigat
             <span className="font-bold">Blood Bond</span>
           </div>
 
+          <div className="flex items-center gap-1">
+          <NotificationBell {...notifications} />
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
@@ -268,11 +273,15 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, hideNavigat
               <SidebarContent />
             </SheetContent>
           </Sheet>
+          </div>
         </div>
       </div>
 
       {/* MAIN */}
       <main className="flex-1 overflow-auto pt-16 lg:pt-0">
+        <div className="hidden lg:flex sticky top-0 z-40 h-14 items-center justify-end border-b bg-card px-8">
+          <NotificationBell {...notifications} />
+        </div>
         <div className="p-4 lg:p-8">{children}</div>
       </main>
     </div>
