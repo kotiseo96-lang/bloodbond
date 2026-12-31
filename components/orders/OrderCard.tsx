@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Clock, MapPin, Droplet, AlertTriangle, FileImage } from 'lucide-react';
 import { format } from 'date-fns';
 import { OrderStatusTimeline } from './OrderStatusTimeline';
+import { PatientPhoto } from './PatientPhoto';
 
 interface OrderCardProps {
   order: Order;
@@ -117,7 +118,20 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         </div>
       )}
 
-      {/* ✅ Prescription Image */}
+      {/* Hospital Details */}
+      {order.hospital_name && (
+        <div className="mb-4 rounded-lg border p-3 text-sm">
+          <p className="font-medium mb-1">Hospital Details</p>
+          <p>Name: {order.hospital_name}</p>
+          <p>Phone: {order.hospital_phone}</p>
+          {order.doctor_name && <p>Doctor: {order.doctor_name}</p>}
+        </div>
+      )}
+
+      {order.has_patient_photo && <PatientPhoto orderId={order.id} kind="photo" />}
+      {order.has_prescription && <PatientPhoto orderId={order.id} kind="prescription" />}
+
+      {/* ✅ Prescription Image, on orders from the older form */}
       {(order as any).prescription_image_url && (
         <div className="mb-4">
           <p className="text-sm font-medium mb-2 flex items-center gap-2">

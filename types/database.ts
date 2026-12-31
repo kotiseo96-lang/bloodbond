@@ -132,6 +132,14 @@ export interface Order {
   /* ✅ Prescription (Cloudinary URL) */
   prescription_image_url?: string | null
 
+  /* Hospital where the patient is */
+  hospital_name?: string | null
+  hospital_phone?: string | null
+
+  /* The images themselves are in private storage, see lib/patient-photo.ts */
+  has_patient_photo?: boolean
+  has_prescription?: boolean
+
   /* timestamps */
   approved_at?: string | null
   ready_at?: string | null

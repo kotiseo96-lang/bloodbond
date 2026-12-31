@@ -37,6 +37,10 @@ export const useOrders = (filter?: { hospitalId?: string; bloodBankId?: string }
   doctor_name,
   doctor_registration_number,
   prescription_image_url,
+  hospital_name,
+  hospital_phone,
+  has_patient_photo,
+  has_prescription,
 
   blood_banks:blood_bank_id (
   id,

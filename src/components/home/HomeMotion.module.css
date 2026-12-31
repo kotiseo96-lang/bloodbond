@@ -1,0 +1,131 @@
+/* Everything here is only for visitors who allow motion. Others see the finished text and photos. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Typing: each letter appears at its own time, with a cursor beside it for that moment */
+  .letter {
+    position: relative;
+    opacity: 0;
+    animation: appear 1ms linear forwards;
+  }
+
+  .letter::after {
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: 0.12em;
+    bottom: 0.08em;
+    width: max(2px, 0.05em);
+    background: #ff5a52;
+    opacity: 0;
+    animation: cursor var(--letter-time) steps(1) var(--letter-delay);
+  }
+
+  .last::after {
+    animation: blink 0.8s steps(1) 4 var(--letter-delay);
+  }
+
+  /* History: each event waits until it is on the screen */
+  .event > * {
+    opacity: 0;
+  }
+
+  .shown > * {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    animation-delay: calc(var(--wait) + 0.12s);
+  }
+
+  .shown > .dot {
+    animation-name: pop;
+    animation-delay: var(--wait);
+  }
+
+  .shown > .photo {
+    animation: reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+    animation-delay: calc(var(--wait) + 0.35s);
+  }
+
+  /* After it appears, the photo keeps moving slowly inside its frame */
+  .shown > .photo img {
+    animation: drift 14s ease-in-out infinite alternate;
+    animation-delay: calc(var(--wait) + 0.35s);
+  }
+
+  .event {
+    --wait: 0.15s;
+  }
+}
+
+/* Side by side, the events appear one after the other */
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .event {
+    --wait: calc(0.25s + var(--index) * 0.3s);
+  }
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cursor {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}

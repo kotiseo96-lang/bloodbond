@@ -1,4 +1,5 @@
 import Link from "next/link"
+import CompanyDocumentLink from "@/src/components/site/CompanyDocumentLink"
 
 // The pages themselves are edited in Admin > Website Pages > Open page editor.
 // Each address here must match the page's slug there.
@@ -24,6 +25,7 @@ export default function LegalLinks() {
             </Link>
           </li>
         ))}
+        <CompanyDocumentLink />
       </ul>
     </nav>
   )

@@ -9,9 +9,11 @@ export type TextField = {
   key: string
   label: string
   // A richtext value is HTML from the editor, or the plain text used before it. Show it with RichContent.
-  type: "text" | "textarea" | "richtext" | "image" | "link"
+  type: "text" | "textarea" | "richtext" | "image" | "link" | "select"
   max?: number
   optional?: boolean
+  // For select only
+  options?: { value: string; label: string }[]
 }
 export type ListField = {
   key: string
@@ -35,6 +37,7 @@ export const PAGE_DEFAULTS = {
     welcome: {
       heading: "Blood, when it is needed most",
       text: "Blood Bond connects hospitals, blood banks and donors across India.",
+      size: "medium",
     },
     numbers: {
       heading: "A growing network",
@@ -130,8 +133,8 @@ export const PAGE_DEFAULTS = {
       text: "Order as a guest, without creating an account. Keep these details ready.",
       items: [
         { title: "Patient details", text: "Name, age and gender." },
-        { title: "Doctor details", text: "Name and registration number." },
-        { title: "Prescription", text: "A clear photo or scan to upload." },
+        { title: "Doctor and hospital", text: "Doctor name, hospital name and phone number." },
+        { title: "Prescription", text: "A clear photo of it. A patient photo is optional." },
         { title: "Your contact", text: "Your name and phone number." },
       ],
     },
@@ -163,7 +166,7 @@ export const PAGE_DEFAULTS = {
 export type PageKey = keyof typeof PAGE_DEFAULTS
 export type PageContent<P extends PageKey> = (typeof PAGE_DEFAULTS)[P]
 
-const heading: Field = { key: "heading", label: "Heading", type: "text", max: 120 }
+const heading: Field = { key: "heading", label: "Heading", type: "textarea", max: 120 }
 const text: Field = { key: "text", label: "Text", type: "textarea", max: 600 }
 // The limit counts the formatting too
 const richText: TextField = { key: "text", label: "Text", type: "richtext", max: 20000 }
@@ -177,7 +180,24 @@ export const PAGE_FORMS: Record<PageKey, PageForm> = {
     title: "Home",
     path: "/",
     sections: [
-      { key: "welcome", label: "Welcome", fields: [heading, text] },
+      {
+        key: "welcome",
+        label: "Welcome",
+        fields: [
+          heading,
+          text,
+          {
+            key: "size",
+            label: "Text size",
+            type: "select",
+            options: [
+              { value: "small", label: "Small" },
+              { value: "medium", label: "Medium" },
+              { value: "large", label: "Large" },
+            ],
+          },
+        ],
+      },
       {
         key: "numbers",
         label: "Our network in numbers",
@@ -369,13 +389,19 @@ export function isValidLink(value: string) {
   return /^https:\/\/\S+$/.test(value)
 }
 
+/** Enter starts a new line in a textarea. A typed \n or <br> does the same. */
+function readLines(value: string) {
+  return value.replace(/\\n|<br\s*\/?>/gi, "\n").replace(/[^\S\n]*\n[^\S\n]*/g, "\n")
+}
+
 function readText(field: TextField, saved: unknown, fallback: unknown) {
   const standard = typeof fallback === "string" ? fallback : ""
   if (typeof saved !== "string") return standard
-  const value = saved.trim()
+  const value = (field.type === "textarea" ? readLines(saved) : saved).trim()
   if (!value || (field.type === "richtext" && isRichTextEmpty(value))) return field.optional ? "" : standard
   if (field.type === "image" && !isValidImage(value)) return standard
   if (field.type === "link" && !isValidLink(value)) return standard
+  if (field.type === "select" && !field.options?.some((option) => option.value === value)) return standard
   return value
 }
 

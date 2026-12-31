@@ -146,7 +146,8 @@ export default function HomeSlides({ content }: { content: HomeContent }) {
         ))}
       </nav>
 
-      <main className="relative min-h-0 flex-1 overflow-hidden">
+      {/* pre-line shows the new lines an admin typed, in every slide */}
+      <main className="relative min-h-0 flex-1 overflow-hidden whitespace-pre-line">
         {slides.map(({ name, Content }, index) => (
           <section
             key={name}
@@ -164,7 +165,7 @@ export default function HomeSlides({ content }: { content: HomeContent }) {
               index > active && "invisible translate-y-full",
             )}
           >
-            <Content content={content} />
+            <Content content={content} active={index === active} />
           </section>
         ))}
         <BackToTopButton show={active > 0} onClick={() => goTo(0)} />

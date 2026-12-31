@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils"
 import Footer from "@/src/components/site/Footer"
 import BloodDrop from "./BloodDrop"
 import BloodFlow from "./BloodFlow"
+import HistoryEvent from "./HistoryEvent"
+import TypedText from "./TypedText"
 import {
   BLOOD_GROUPS_ARE_SAMPLE_DATA,
   PLACEHOLDER_BLOOD_GROUPS,
@@ -13,7 +15,7 @@ import {
 import type { PageContent } from "@/lib/page-content"
 
 export type HomeContent = PageContent<"home">
-type SlideProps = { content: HomeContent }
+type SlideProps = { content: HomeContent; active: boolean }
 
 const HEADING =
   "font-heading font-semibold text-balance tracking-[-0.025em] leading-[1.06] text-[clamp(30px,min(4.4vw,7.4vh),64px)]"
@@ -60,18 +62,30 @@ function TextLink({ href, label, children }: { href: string; label?: string; chi
   )
 }
 
-function Welcome({ content }: SlideProps) {
+// An admin chooses one of these in Website Pages > Home > Welcome
+const WELCOME_SIZES: Record<string, { heading: string; text: string }> = {
+  small: { heading: "text-[clamp(32px,min(3.9vw,8.5vh),64px)]", text: "text-[clamp(15px,1.15vw,17px)]" },
+  medium: { heading: "text-[clamp(36px,min(4.8vw,10vh),80px)]", text: "text-[clamp(15px,1.25vw,18px)]" },
+  large: { heading: "text-[clamp(42px,min(5.7vw,12vh),96px)]", text: "text-[clamp(16px,1.4vw,20px)]" },
+}
+
+function Welcome({ content, active }: SlideProps) {
   const { welcome } = content
+  const size = WELCOME_SIZES[welcome.size] ?? WELCOME_SIZES.medium
+  // Long text is typed faster, so the heading and the text each take at most about 2 seconds
+  const headingMs = Math.min(65, 2200 / welcome.heading.length)
+  const textMs = Math.min(24, 2000 / welcome.text.length)
+  const textDelay = 300 + welcome.heading.length * headingMs + 150
   return (
     <Panel className="relative bg-[#22040a] text-white">
       <BloodFlow />
-      <div className="relative grid items-center gap-6 md:grid-cols-2 md:gap-[clamp(32px,6vw,96px)]">
+      <div className="relative grid items-center gap-6 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:gap-[clamp(24px,3vw,56px)]">
         <div className="flex flex-col gap-[clamp(18px,3vh,28px)]">
-          <h1 className="text-balance font-heading text-[clamp(42px,min(5.7vw,12vh),96px)] font-semibold leading-[0.98] tracking-[-0.035em]">
-            {welcome.heading}
+          <h1 className={cn(size.heading, "text-balance font-heading font-semibold leading-[0.98] tracking-[-0.035em]")}>
+            {active ? <TypedText text={welcome.heading} delay={300} letterMs={headingMs} /> : welcome.heading}
           </h1>
-          <p className="max-w-[44ch] text-[clamp(16px,1.4vw,20px)] leading-relaxed text-[#e9d5d6]">
-            {welcome.text}
+          <p className={cn(size.text, "max-w-[44ch] leading-relaxed text-[#e9d5d6]")}>
+            {active ? <TypedText text={welcome.text} delay={textDelay} letterMs={textMs} /> : welcome.text}
           </p>
           <div className="flex flex-wrap gap-3">
             <PillLink href="/search" className="border-white bg-white text-[#8f0d17]">
@@ -311,28 +325,7 @@ function History({ content }: SlideProps) {
       <h2 className={HEADING}>{history.heading}</h2>
       <ol className="grid md:grid-cols-4 md:gap-[clamp(20px,3vw,48px)]">
         {history.items.map((event, index) => (
-          <li
-            key={index}
-            className="relative flex flex-col gap-1.5 border-l border-[#8a5a60] pb-6 pl-[22px] md:gap-4 md:border-l-0 md:border-t md:pb-0 md:pl-0 md:pt-[clamp(28px,6vh,56px)]"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute -left-1.5 top-[11px] h-[11px] w-[11px] rounded-full bg-[#e8252b] md:-top-1.5 md:left-0"
-            />
-            <strong className="font-heading text-[clamp(34px,min(5.6vw,11vh),88px)] font-semibold leading-none tracking-[-0.04em]">
-              {event.year}
-            </strong>
-            <p className="max-w-[30ch] text-[clamp(16px,1.3vw,19px)] leading-normal text-[#e9d5d6]">{event.text}</p>
-            {event.image && (
-              <Image
-                src={event.image}
-                alt={event.alt}
-                width={400}
-                height={300}
-                className="mt-2 h-[160px] w-full rounded object-cover md:mt-auto md:h-[min(30vh,280px)]"
-              />
-            )}
-          </li>
+          <HistoryEvent key={index} event={event} index={index} />
         ))}
       </ol>
     </Panel>

@@ -21,7 +21,7 @@ import { BLOOD_GROUPS, type BloodGroup, type BloodBank, type UrgencyLevel, URGEN
 import { Filter } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { supabase } from "@/integrations/supabase/client"
-import { uploadToCloudinary } from "@/utils/cloudinary"
+import { ORDER_FILE_TYPES, checkOrderFile, uploadOrderFile } from "@/lib/patient-photo"
 
 export default function Page() {
   const [searchParams] = useSearchParams()
@@ -59,9 +59,13 @@ export default function Page() {
   const [patientGender, setPatientGender] = useState("")
 
   const [doctorName, setDoctorName] = useState("")
-  const [doctorRegNo, setDoctorRegNo] = useState("")
+  const [hospitalName, setHospitalName] = useState("")
+  const [hospitalPhone, setHospitalPhone] = useState("")
 
-  const [prescriptionFile, setPrescriptionFile] = useState<File | null>(null)
+  const [patientPhoto, setPatientPhoto] = useState<File | null>(null)
+  const [prescription, setPrescription] = useState<File | null>(null)
+  // Set when the order is saved but its prescription still has to be uploaded
+  const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
   const [stepError, setStepError] = useState<string | null>(null)
   const [orderError, setOrderError] = useState<string | null>(null)
   const [step, setStep] = useState(1)
@@ -111,12 +115,13 @@ export default function Page() {
     setSelectedBank(bank)
     setStep(isGuest ? 1 : 2)
     setOrderError(null)
+    setSavedOrderId(null)
     setOrderDialogOpen(true)
   }
 
   const handlePlaceOrder = async () => {
-    if (!patientName || !patientAge || !patientGender || !doctorName || !doctorRegNo || !prescriptionFile) {
-      setOrderError("Patient details, doctor details and prescription are required")
+    if (!patientName || !patientAge || !patientGender || !doctorName || !prescription) {
+      setOrderError("Patient details, doctor name and prescription are required")
       return
     }
 
@@ -126,27 +131,54 @@ export default function Page() {
     setIsSubmitting(true)
 
     try {
-      const prescriptionImageUrl = await uploadToCloudinary(prescriptionFile)
-
       // The database checks the details, the stock and the account, then saves the order
-      const { data: orderId, error } = await (supabase as any).rpc("place_order", {
-        p_order: {
-          blood_bank_id: selectedBank.id,
-          blood_group: orderBloodGroup,
-          units_requested: Number.parseInt(orderUnits, 10),
-          urgency: orderUrgency,
-          notes: orderNotes,
-          patient_name: patientName,
-          patient_age: patientAge,
-          patient_gender: patientGender,
-          doctor_name: doctorName,
-          doctor_registration_number: doctorRegNo,
-          prescription_image_url: prescriptionImageUrl,
-          guest_name: guestName,
-          guest_phone: guestPhone,
-        },
-      })
-      if (error) throw error
+      let orderId = savedOrderId
+      if (!orderId) {
+        const { data, error } = await (supabase as any).rpc("place_order", {
+          p_order: {
+            blood_bank_id: selectedBank.id,
+            blood_group: orderBloodGroup,
+            units_requested: Number.parseInt(orderUnits, 10),
+            urgency: orderUrgency,
+            notes: orderNotes,
+            patient_name: patientName,
+            patient_age: patientAge,
+            patient_gender: patientGender,
+            doctor_name: doctorName,
+            // Only for guests. A hospital's own name and phone come from its account.
+            hospital_name: hospitalName,
+            hospital_phone: hospitalPhone,
+            has_patient_photo: !!patientPhoto,
+            has_prescription: true,
+            guest_name: guestName,
+            guest_phone: guestPhone,
+          },
+        })
+        if (error) throw error
+        orderId = data as string
+      }
+
+      // The order is saved now, so another try uploads only the prescription and never orders twice
+      setSavedOrderId(orderId)
+      try {
+        await uploadOrderFile(orderId, "prescription", prescription)
+      } catch (uploadError) {
+        console.error("Prescription upload error:", uploadError)
+        throw new Error(
+          `Your order #${orderId.slice(0, 6)} is saved, but the prescription could not be uploaded. Please try again now.`,
+        )
+      }
+
+      // The order is already saved, so a photo problem must not look like a failed order
+      let photoNote = ""
+      if (patientPhoto) {
+        try {
+          await uploadOrderFile(orderId, "photo", patientPhoto)
+        } catch (photoError) {
+          console.error("Patient photo upload error:", photoError)
+          photoNote = " The patient photo could not be uploaded, but your order is saved."
+        }
+      }
 
       // The order window covers the message below, so it has to close first
       setOrderDialogOpen(false)
@@ -156,16 +188,19 @@ export default function Page() {
       setPatientAge("")
       setPatientGender("")
       setDoctorName("")
-      setDoctorRegNo("")
-      setPrescriptionFile(null)
+      setHospitalName("")
+      setHospitalPhone("")
+      setPatientPhoto(null)
+      setPrescription(null)
+      setSavedOrderId(null)
       setModalState({
         isOpen: true,
         title: "Order placed",
-        message: `Your order number is #${String(orderId).slice(0, 6)}. ${
+        message: `Your order number is #${orderId.slice(0, 6)}. ${
           isGuest
             ? "Please note it down. The blood bank has your phone number to contact you."
             : "You can follow it on your Orders page."
-        }`,
+        }${photoNote}`,
         type: "success",
         onConfirm: () => {
           if (isGuest) {
@@ -263,7 +298,7 @@ export default function Page() {
         </div>
 
         <Dialog open={orderDialogOpen} onOpenChange={setOrderDialogOpen}>
-          <DialogContent>
+          <DialogContent className="max-h-[92svh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Place Blood Order</DialogTitle>
             </DialogHeader>
@@ -328,24 +363,49 @@ export default function Page() {
                   </SelectContent>
                 </Select>
 
-                <h3 className="font-semibold text-sm">Doctor Details</h3>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-photo">Patient Photo (optional)</Label>
+                  <Input
+                    id="patient-photo"
+                    type="file"
+                    accept={ORDER_FILE_TYPES.join(",")}
+                    onChange={(e) => setPatientPhoto(e.target.files?.[0] ?? null)}
+                  />
+                  {/* The file box itself is empty again after going back from the next step */}
+                  {patientPhoto && <p className="text-xs text-muted-foreground">Chosen: {patientPhoto.name}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="prescription">Prescription *</Label>
+                  <Input
+                    id="prescription"
+                    type="file"
+                    accept={ORDER_FILE_TYPES.join(",")}
+                    onChange={(e) => setPrescription(e.target.files?.[0] ?? null)}
+                  />
+                  {prescription && <p className="text-xs text-muted-foreground">Chosen: {prescription.name}</p>}
+                </div>
+
+                <h3 className="font-semibold text-sm">{isGuest ? "Doctor and Hospital Details" : "Doctor Details"}</h3>
 
                 <Input placeholder="Doctor Name *" value={doctorName} onChange={(e) => setDoctorName(e.target.value)} />
 
-                <Input
-                  placeholder="Doctor Registration Number *"
-                  value={doctorRegNo}
-                  onChange={(e) => setDoctorRegNo(e.target.value)}
-                />
+                {isGuest && (
+                  <>
+                    <Input
+                      placeholder="Hospital Name *"
+                      value={hospitalName}
+                      onChange={(e) => setHospitalName(e.target.value)}
+                    />
 
-                <div className="space-y-2">
-                  <Label>Prescription Image *</Label>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setPrescriptionFile(e.target.files?.[0] ?? null)}
-                  />
-                </div>
+                    <Input
+                      type="tel"
+                      placeholder="Hospital Phone Number *"
+                      value={hospitalPhone}
+                      onChange={(e) => setHospitalPhone(e.target.value)}
+                    />
+                  </>
+                )}
 
                 <div className="flex gap-2">
                   {isGuest && (
@@ -362,10 +422,21 @@ export default function Page() {
                         !patientAge ||
                         !patientGender ||
                         !doctorName.trim() ||
-                        !doctorRegNo.trim() ||
-                        !prescriptionFile
+                        !prescription ||
+                        (isGuest && (!hospitalName.trim() || !hospitalPhone.trim()))
                       ) {
-                        setStepError("All patient and doctor details, plus prescription are required")
+                        setStepError("Please fill in all details marked *")
+                        return
+                      }
+                      if (isGuest && !/^\+?\d{8,15}$/.test(hospitalPhone.replace(/[\s()-]/g, ""))) {
+                        setStepError("Please enter a valid hospital phone number, digits only")
+                        return
+                      }
+                      const fileProblem =
+                        (patientPhoto && checkOrderFile(patientPhoto, "patient photo")) ||
+                        checkOrderFile(prescription, "prescription")
+                      if (fileProblem) {
+                        setStepError(fileProblem)
                         return
                       }
 
@@ -438,7 +509,7 @@ export default function Page() {
                     Back
                   </Button>
                   <Button className="flex-1" onClick={handlePlaceOrder} disabled={isSubmitting || isOrderInvalid}>
-                    {isSubmitting ? "Placing Order…" : "Place Order"}
+                    {isSubmitting ? "Placing Order…" : savedOrderId ? "Upload Prescription Again" : "Place Order"}
                   </Button>
                 </div>
               </div>

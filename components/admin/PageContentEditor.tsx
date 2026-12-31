@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import Link from "next/link"
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react"
 import { supabase } from "@/integrations/supabase/client"
@@ -62,6 +62,7 @@ function checkSection(section: SectionForm, content: SectionContent) {
 
 function TextInput({ field, value, onChange }: { field: TextField; value: string; onChange: (value: string) => void }) {
   const [uploading, setUploading] = useState(false)
+  const hintId = useId()
 
   async function upload(file: File | undefined) {
     if (!file) return
@@ -96,7 +97,16 @@ function TextInput({ field, value, onChange }: { field: TextField; value: string
             maxLength={field.max}
             rows={3}
             className={INPUT}
+            aria-describedby={`${hintId}-lines`}
           />
+        ) : field.type === "select" ? (
+          <select value={value} onChange={(event) => onChange(event.target.value)} className={INPUT}>
+            {field.options?.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         ) : (
           <input
             value={value}
@@ -107,6 +117,11 @@ function TextInput({ field, value, onChange }: { field: TextField; value: string
           />
         )}
       </label>
+      {field.type === "textarea" && (
+        <p id={`${hintId}-lines`} className="mt-1 text-xs text-muted-foreground">
+          Press Enter to start a new line.
+        </p>
+      )}
       {field.type === "image" && (
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
           {isValidImage(value.trim()) && (

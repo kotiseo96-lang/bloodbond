@@ -44,7 +44,7 @@ export default async function AboutPage() {
 
         {founders.items.length > 0 && (
           <section aria-labelledby="founders" className="mx-auto mt-14 max-w-5xl px-6">
-            <h2 id="founders" className="text-2xl font-bold">
+            <h2 id="founders" className="whitespace-pre-line text-2xl font-bold">
               {founders.heading}
             </h2>
             {founders.text && <RichContent content={founders.text} className="mt-3 max-w-3xl" />}

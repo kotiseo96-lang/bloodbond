@@ -35,7 +35,7 @@ export default async function CampsPage() {
     <>
       <Header />
       <main className="mx-auto min-h-[60vh] max-w-5xl px-6 py-12">
-        <h1 className="break-words text-3xl font-bold">{intro.heading}</h1>
+        <h1 className="whitespace-pre-line break-words text-3xl font-bold">{intro.heading}</h1>
         <RichContent content={intro.text} className="mt-3 max-w-2xl" />
 
         {error ? (

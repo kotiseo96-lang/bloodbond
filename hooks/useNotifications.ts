@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { supabase } from "@/integrations/supabase/client"
+import { playBeep, prepareBeep } from "@/lib/beep"
 
 export interface AppNotification {
   id: string
@@ -11,6 +12,20 @@ export interface AppNotification {
 }
 
 const REFRESH_MS = 30_000
+
+// Remembers the newest notification in this browser, so page changes and other tabs do not beep for it again
+function beepIfNew(userId: string, latest: AppNotification[]) {
+  const newest = latest[0]?.created_at ?? new Date(0).toISOString()
+  const key = `notifications-heard-${userId}`
+  try {
+    const heard = localStorage.getItem(key)
+    if (heard && Date.parse(newest) <= Date.parse(heard)) return
+    localStorage.setItem(key, newest)
+    if (heard && !latest[0].read_at) playBeep()
+  } catch (error) {
+    console.error("Error checking for new notifications:", error)
+  }
+}
 
 /** The latest notifications of the logged in user, checked again every 30 seconds. */
 export function useNotifications(userId: string | undefined) {
@@ -36,6 +51,7 @@ export function useNotifications(userId: string | undefined) {
     }
     setNotifications(latest.data)
     setUnreadCount(unread.count ?? 0)
+    beepIfNew(userId, latest.data)
   }, [userId])
 
   useEffect(() => {
@@ -43,13 +59,16 @@ export function useNotifications(userId: string | undefined) {
     const refreshIfVisible = () => {
       if (document.visibilityState === "visible") refresh()
     }
-    const timer = setInterval(refreshIfVisible, REFRESH_MS)
+    // Also while another tab is open, so the beep is heard there
+    const timer = setInterval(refresh, REFRESH_MS)
     document.addEventListener("visibilitychange", refreshIfVisible)
     return () => {
       clearInterval(timer)
       document.removeEventListener("visibilitychange", refreshIfVisible)
     }
   }, [refresh])
+
+  useEffect(() => prepareBeep(), [])
 
   /** Marks one notification as read, or all of them when no id is given. */
   const markRead = async (id?: string) => {
